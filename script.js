@@ -60,6 +60,46 @@
   }
 
   /* ------------------------------------------------------------
+     1. custom cursor (dot + lagging ring with labels)
+  ------------------------------------------------------------ */
+  if (finePointer) {
+    document.documentElement.classList.add("has-cursor");
+    const dot = document.querySelector(".cursor-dot");
+    const ring = document.querySelector(".cursor-ring");
+    const label = ring.querySelector(".cursor-label");
+    const glow = document.querySelector(".page-glow");
+    const ringPos = { x: mouse.x, y: mouse.y };
+
+    const render = () => {
+      ringPos.x = lerp(ringPos.x, mouse.x, 0.18);
+      ringPos.y = lerp(ringPos.y, mouse.y, 0.18);
+      dot.style.transform = `translate3d(${mouse.x}px, ${mouse.y}px, 0)`;
+      ring.style.translate = `${ringPos.x}px ${ringPos.y}px`;
+      glow.style.setProperty("--gx", mouse.x + "px");
+      glow.style.setProperty("--gy", mouse.y + "px");
+      requestAnimationFrame(render);
+    };
+    requestAnimationFrame(render);
+
+    const interactive = "a, button, .tilt, .hero-photo, .chips span, .facts li, [data-cursor]";
+    // pointerover fires for every element entered, so derive the ring state from it
+    document.addEventListener("pointerover", (e) => {
+      const hovering = !!e.target.closest(interactive);
+      const text = e.target.closest("[data-cursor]")?.dataset.cursor;
+      ring.classList.toggle("is-hover", hovering);
+      ring.classList.toggle("has-label", !!text);
+      if (text) label.textContent = text;
+    });
+    document.addEventListener("pointerout", (e) => {
+      if (!e.relatedTarget) ring.classList.remove("is-hover", "has-label");
+    });
+    addEventListener("pointerdown", () => ring.classList.add("is-down"));
+    addEventListener("pointerup", () => ring.classList.remove("is-down"));
+    document.addEventListener("pointerleave", () => { dot.style.opacity = ring.style.opacity = 0; });
+    document.addEventListener("pointerenter", () => { dot.style.opacity = ring.style.opacity = ""; });
+  }
+
+  /* ------------------------------------------------------------
      6. heading text scramble on hover (and once on reveal)
   ------------------------------------------------------------ */
   (function scramble() {
