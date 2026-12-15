@@ -100,6 +100,114 @@
   }
 
   /* ------------------------------------------------------------
+     2. hero: particle network that reacts to the cursor
+  ------------------------------------------------------------ */
+  (function heroParticles() {
+    const canvas = document.getElementById("hero-canvas");
+    const hero = canvas.parentElement;
+    const local = trackLocalPointer(hero);
+    let particles = [];
+    const s = setupCanvas(canvas, ({ w, h }) => {
+      const count = Math.round(clamp((w * h) / 14000, 30, 110));
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35,
+        r: Math.random() * 1.6 + 0.6,
+      }));
+    });
+    const LINK = 130, REACH = 190;
+
+    loopWhileVisible(canvas, () => {
+      const { ctx, w, h } = s;
+      ctx.clearRect(0, 0, w, h);
+      for (const p of particles) {
+        if (local.inside) {
+          const dx = p.x - local.x, dy = p.y - local.y;
+          const d = Math.hypot(dx, dy);
+          if (d < REACH && d > 0.1) {
+            const f = (1 - d / REACH) * 0.9;
+            p.vx += (dx / d) * f;
+            p.vy += (dy / d) * f;
+          }
+        }
+        p.vx *= 0.94; p.vy *= 0.94;
+        // keep a little ambient drift
+        if (!reducedMotion) { p.vx += (Math.random() - 0.5) * 0.04; p.vy += (Math.random() - 0.5) * 0.04; }
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0) p.x += w; if (p.x > w) p.x -= w;
+        if (p.y < 0) p.y += h; if (p.y > h) p.y -= h;
+      }
+      for (let i = 0; i < particles.length; i++) {
+        const a = particles[i];
+        for (let j = i + 1; j < particles.length; j++) {
+          const b = particles[j];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < LINK) {
+            ctx.strokeStyle = `rgba(255,255,255,${(1 - d / LINK) * 0.12})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+        }
+        if (local.inside) {
+          const d = Math.hypot(a.x - local.x, a.y - local.y);
+          if (d < REACH + 60) {
+            ctx.strokeStyle = `rgba(${ACCENT},${(1 - d / (REACH + 60)) * 0.5})`;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(local.x, local.y); ctx.stroke();
+          }
+        }
+        ctx.fillStyle = "rgba(255,255,255,.55)";
+        ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+  })();
+
+  /* ------------------------------------------------------------
+     3. hero name: letters get pushed away from the cursor
+  ------------------------------------------------------------ */
+  (function nameLetters() {
+    const lines = document.querySelectorAll("[data-split]");
+    const chars = [];
+    lines.forEach((line) => {
+      const text = line.textContent;
+      line.textContent = "";
+      line.setAttribute("aria-hidden", "true");
+      for (const ch of text) {
+        const span = document.createElement("span");
+        span.className = "char";
+        span.textContent = ch;
+        line.appendChild(span);
+        chars.push({ el: span, x: 0, y: 0, rot: 0 });
+      }
+    });
+    if (!finePointer || reducedMotion) return;
+    const R = 200;
+    const tick = () => {
+      for (const c of chars) {
+        const r = c.el.getBoundingClientRect();
+        // use the resting centre (subtract current offset) so letters don't oscillate
+        const cx = r.left + r.width / 2 - c.x;
+        const cy = r.top + r.height / 2 - c.y;
+        const dx = cx - mouse.x, dy = cy - mouse.y;
+        const d = Math.hypot(dx, dy);
+        let tx = 0, ty = 0, trot = 0;
+        if (mouse.moved && d < R) {
+          const f = Math.pow(1 - d / R, 2);
+          tx = (dx / (d || 1)) * f * 46;
+          ty = (dy / (d || 1)) * f * 46;
+          trot = (dx / (d || 1)) * f * 18;
+        }
+        c.x = lerp(c.x, tx, 0.15);
+        c.y = lerp(c.y, ty, 0.15);
+        c.rot = lerp(c.rot, trot, 0.15);
+        c.el.style.transform = `translate(${c.x.toFixed(2)}px, ${c.y.toFixed(2)}px) rotate(${c.rot.toFixed(2)}deg)`;
+        c.el.classList.toggle("hot", mouse.moved && d < R * 0.55);
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  })();
+
+  /* ------------------------------------------------------------
      6. heading text scramble on hover (and once on reveal)
   ------------------------------------------------------------ */
   (function scramble() {
