@@ -447,4 +447,311 @@
     }
   })();
 
+  /* ------------------------------------------------------------
+     8. interest card visualisations
+  ------------------------------------------------------------ */
+  const vizzes = { f1: vizF1, beat: vizBeat, nn: vizNeuralNet, sort: vizSort };
+  document.querySelectorAll(".interest-card").forEach((card) => {
+    const canvas = card.querySelector("canvas");
+    vizzes[card.dataset.viz](canvas, trackLocalPointer(canvas), card);
+  });
+
+  // --- Formula 1: a car that chases the cursor, leaving a racing line
+  function vizF1(canvas, p) {
+    const car = { x: 0, y: 0, a: 0, speed: 0 };
+    const s = setupCanvas(canvas, ({ w, h }) => { car.x = w / 2; car.y = h / 2; });
+    const trail = [];
+    let best = 0;
+
+    loopWhileVisible(canvas, (t) => {
+      const { ctx, w, h } = s;
+      // when idle, the car laps a figure-of-eight
+      const tx = p.inside ? p.x : w / 2 + Math.sin(t / 1300) * w * 0.34;
+      const ty = p.inside ? p.y : h / 2 + Math.sin(t / 650) * h * 0.26;
+      const dx = tx - car.x, dy = ty - car.y;
+      const dist = Math.hypot(dx, dy);
+      const want = Math.atan2(dy, dx);
+      let diff = want - car.a;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      car.a += diff * 0.14;
+      const targetSpeed = dist > 6 ? Math.min(dist * 0.09, 9) * (1 - Math.min(Math.abs(diff), 1.4) * 0.45) : 0;
+      car.speed = lerp(car.speed, targetSpeed, 0.12);
+      car.x += Math.cos(car.a) * car.speed;
+      car.y += Math.sin(car.a) * car.speed;
+
+      trail.push({ x: car.x, y: car.y, s: car.speed });
+      if (trail.length > 70) trail.shift();
+
+      ctx.clearRect(0, 0, w, h);
+
+      // racing line, brighter when faster
+      for (let i = 1; i < trail.length; i++) {
+        const a = trail[i - 1], b = trail[i];
+        const k = i / trail.length;
+        ctx.strokeStyle = `rgba(${ACCENT},${k * 0.9 * clamp(b.s / 5, 0.25, 1)})`;
+        ctx.lineWidth = 1 + k * 4;
+        ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+
+      // the car (top-down, nose pointing +x)
+      ctx.save();
+      ctx.translate(car.x, car.y);
+      ctx.rotate(car.a);
+      ctx.fillStyle = "#111";
+      [[-12, -9], [-12, 6], [8, -8.5], [8, 5.5]].forEach(([x, y]) => {
+        ctx.beginPath(); ctx.roundRect(x, y, 8, 3, 1); ctx.fill();
+      });
+      ctx.fillStyle = "#e8e6e3";
+      ctx.fillRect(-16, -7, 3, 14);                // rear wing
+      ctx.fillRect(14, -8, 3, 16);                 // front wing
+      ctx.fillStyle = `rgb(${ACCENT})`;
+      ctx.beginPath();                             // body
+      ctx.moveTo(-14, -4); ctx.lineTo(4, -5); ctx.lineTo(18, -1.5);
+      ctx.lineTo(18, 1.5); ctx.lineTo(4, 5); ctx.lineTo(-14, 4); ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#0a0a0c";
+      ctx.beginPath(); ctx.ellipse(-1, 0, 3.5, 2.2, 0, 0, Math.PI * 2); ctx.fill(); // cockpit
+      ctx.restore();
+
+      // speedometer readout
+      const kph = Math.round(car.speed * 38);
+      ctx.font = "500 12px JetBrains Mono, monospace";
+      ctx.fillStyle = "rgba(236,235,231,.7)";
+      ctx.fillText(`${String(kph).padStart(3, " ")} km/h`, 14, h - 16);
+      if (p.inside) best = Math.max(best, kph);
+      ctx.textAlign = "right";
+      ctx.fillStyle = `rgba(${ACCENT},.8)`;
+      ctx.fillText(`top ${best} km/h`, w - 14, h - 16);
+      ctx.textAlign = "left";
+    });
+  }
+
+  // --- Hip hop: equalizer driven by a 90 bpm kick and your cursor
+  function vizBeat(canvas, p) {
+    const s = setupCanvas(canvas);
+    const N = 36;
+    const bars = Array.from({ length: N }, (_, i) => ({ h: 0, phase: Math.random() * 6.28, speed: 0.6 + Math.random() * 1.6, peak: 0 }));
+    const BPM = 90;
+    let volume = 0.35;
+
+    loopWhileVisible(canvas, (t) => {
+      const { ctx, w, h } = s;
+      ctx.clearRect(0, 0, w, h);
+      const beatPhase = (t / 1000) * (BPM / 60);
+      const kick = Math.pow(1 - (beatPhase % 1), 4);                 // every beat
+      const snare = Math.pow(1 - ((beatPhase + 0.5) % 2) / 2, 10);   // beats 2 & 4
+      volume = lerp(volume, p.inside ? clamp(1.15 - p.y / h, 0.25, 1.1) : 0.4, 0.08);
+
+      const gap = 4;
+      const bw = (w - 32 - gap * (N - 1)) / N;
+      const base = h - 34;
+      for (let i = 0; i < N; i++) {
+        const b = bars[i];
+        const xn = i / (N - 1);
+        // low bars carry the kick, mids carry the snare, everything wiggles a bit
+        let level = 0.15 + 0.25 * Math.abs(Math.sin(t / 1000 * b.speed * 3 + b.phase));
+        level += kick * Math.exp(-xn * 4) * 0.9;
+        level += snare * Math.exp(-Math.pow((xn - 0.55) * 4, 2)) * 0.7;
+        if (p.inside) {
+          const x = 16 + i * (bw + gap) + bw / 2;
+          level += Math.exp(-Math.pow((x - p.x) / 46, 2)) * 0.6;
+        }
+        level = clamp(level * volume, 0.02, 1);
+        b.h = lerp(b.h, level * (base - 16), 0.35);
+        b.peak = Math.max(b.peak - 1.2, b.h);
+
+        const x = 16 + i * (bw + gap);
+        const grad = ctx.createLinearGradient(0, base, 0, base - b.h);
+        grad.addColorStop(0, `rgba(${ACCENT},.95)`);
+        grad.addColorStop(1, "rgba(255,190,120,.9)");
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.roundRect(x, base - b.h, bw, b.h, 2); ctx.fill();
+        ctx.fillStyle = "rgba(236,235,231,.75)";
+        ctx.fillRect(x, base - b.peak - 5, bw, 2);
+      }
+
+      ctx.font = "500 12px JetBrains Mono, monospace";
+      ctx.fillStyle = "rgba(236,235,231,.7)";
+      ctx.fillText(`${BPM} bpm`, 16, h - 12);
+      ctx.textAlign = "right";
+      ctx.fillStyle = `rgba(${ACCENT},.85)`;
+      ctx.fillText(`vol ${"▮".repeat(Math.round(volume * 8)).padEnd(9, "▯")}`, w - 16, h - 12);
+      ctx.textAlign = "left";
+    });
+  }
+
+  // --- AI/ML: a small feed-forward net; cursor proximity drives the input layer
+  function vizNeuralNet(canvas, p) {
+    const layers = [4, 6, 6, 3];
+    let nodes = [];
+    const weights = [];
+    for (let l = 0; l < layers.length - 1; l++) {
+      weights.push(Array.from({ length: layers[l] }, () =>
+        Array.from({ length: layers[l + 1] }, () => Math.random() * 2 - 1)));
+    }
+    const s = setupCanvas(canvas, ({ w, h }) => {
+      nodes = layers.map((n, l) => Array.from({ length: n }, (_, i) => ({
+        x: 40 + (l * (w - 80)) / (layers.length - 1),
+        y: (h - 30) / 2 + (i - (n - 1) / 2) * Math.min(34, (h - 60) / n),
+        a: 0,
+      })));
+    });
+    const sigmoid = (z) => 1 / (1 + Math.exp(-z));
+    const labels = ["F1", "Hip hop", "Code"];
+
+    loopWhileVisible(canvas, (t) => {
+      const { ctx, w, h } = s;
+      ctx.clearRect(0, 0, w, h);
+      const px = p.inside ? p.x : w / 2 + Math.cos(t / 1500) * w * 0.3;
+      const py = p.inside ? p.y : (h - 30) / 2 + Math.sin(t / 1100) * (h - 30) * 0.3;
+
+      // forward pass: input = cursor proximity to each node in the whole net
+      nodes.forEach((layer, l) => layer.forEach((n, i) => {
+        const prox = Math.exp(-Math.pow(Math.hypot(n.x - px, n.y - py) / 70, 2));
+        let target = prox;
+        if (l > 0) {
+          let z = -0.6;
+          nodes[l - 1].forEach((m, k) => (z += m.a * weights[l - 1][k][i] * 2.4));
+          target = Math.max(prox, sigmoid(z * 1.6) * 0.95 - 0.1);
+        }
+        n.a = lerp(n.a, clamp(target, 0, 1), 0.12);
+      }));
+
+      // edges, with pulses travelling along the strongly active ones
+      for (let l = 0; l < nodes.length - 1; l++) {
+        nodes[l].forEach((a, i) => nodes[l + 1].forEach((b, j) => {
+          const wgt = weights[l][i][j];
+          const strength = a.a * Math.abs(wgt);
+          ctx.strokeStyle = wgt > 0
+            ? `rgba(${ACCENT},${0.06 + strength * 0.7})`
+            : `rgba(236,235,231,${0.05 + strength * 0.35})`;
+          ctx.lineWidth = 0.6 + strength * 2;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          if (strength > 0.25) {
+            const k = ((t / 900) + i * 0.13 + j * 0.29) % 1;
+            ctx.fillStyle = `rgba(255,210,170,${strength})`;
+            ctx.beginPath(); ctx.arc(lerp(a.x, b.x, k), lerp(a.y, b.y, k), 1.8, 0, 6.28); ctx.fill();
+          }
+        }));
+      }
+      nodes.forEach((layer, l) => layer.forEach((n, i) => {
+        ctx.fillStyle = "#131317";
+        ctx.strokeStyle = `rgba(${ACCENT},${0.35 + n.a * 0.65})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(n.x, n.y, 7, 0, 6.28); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = `rgba(${ACCENT},${n.a})`;
+        ctx.beginPath(); ctx.arc(n.x, n.y, 5, 0, 6.28); ctx.fill();
+        if (l === layers.length - 1) {
+          ctx.font = "500 11px JetBrains Mono, monospace";
+          ctx.fillStyle = `rgba(236,235,231,${0.4 + n.a * 0.6})`;
+          ctx.textAlign = "right";
+          ctx.fillText(`${labels[i]} ${(n.a * 100).toFixed(0).padStart(2, " ")}%`, n.x - 14, n.y + 4);
+          ctx.textAlign = "left";
+        }
+      }));
+      ctx.font = "500 12px JetBrains Mono, monospace";
+      ctx.fillStyle = "rgba(236,235,231,.7)";
+      ctx.fillText("input ← cursor", 16, h - 12);
+    });
+  }
+
+  // --- Algorithms: cursor x scrubs through the steps of a sort; click switches algorithm
+  function vizSort(canvas, p, card) {
+    const s = setupCanvas(canvas);
+    const N = 22;
+    const algos = {
+      "bubble sort": (arr) => {
+        const a = arr.slice(), f = [{ a: a.slice(), c: [] }];
+        for (let i = 0; i < a.length; i++)
+          for (let j = 0; j < a.length - i - 1; j++) {
+            if (a[j] > a[j + 1]) [a[j], a[j + 1]] = [a[j + 1], a[j]];
+            f.push({ a: a.slice(), c: [j, j + 1], done: a.length - i });
+          }
+        return f;
+      },
+      "insertion sort": (arr) => {
+        const a = arr.slice(), f = [{ a: a.slice(), c: [] }];
+        for (let i = 1; i < a.length; i++) {
+          let j = i;
+          f.push({ a: a.slice(), c: [j] });
+          while (j > 0 && a[j - 1] > a[j]) {
+            [a[j - 1], a[j]] = [a[j], a[j - 1]];
+            j--;
+            f.push({ a: a.slice(), c: [j, j + 1] });
+          }
+        }
+        return f;
+      },
+      "selection sort": (arr) => {
+        const a = arr.slice(), f = [{ a: a.slice(), c: [] }];
+        for (let i = 0; i < a.length; i++) {
+          let m = i;
+          for (let j = i + 1; j < a.length; j++) {
+            if (a[j] < a[m]) m = j;
+            f.push({ a: a.slice(), c: [j, m], sorted: i });
+          }
+          [a[i], a[m]] = [a[m], a[i]];
+          f.push({ a: a.slice(), c: [i], sorted: i + 1 });
+        }
+        return f;
+      },
+    };
+    const names = Object.keys(algos);
+    let algoIndex = 0, frames = [], shown = 0;
+    const shuffle = () => {
+      const base = Array.from({ length: N }, (_, i) => i + 1);
+      for (let i = base.length - 1; i > 0; i--) {
+        const j = (Math.random() * (i + 1)) | 0;
+        [base[i], base[j]] = [base[j], base[i]];
+      }
+      frames = algos[names[algoIndex]](base);
+      shown = 0;
+    };
+    shuffle();
+    card.addEventListener("click", () => { algoIndex = (algoIndex + 1) % names.length; shuffle(); });
+
+    let auto = 0;
+    loopWhileVisible(canvas, (t) => {
+      const { ctx, w, h } = s;
+      ctx.clearRect(0, 0, w, h);
+      let target;
+      if (p.inside) {
+        target = clamp((p.x - 16) / (w - 32), 0, 1) * (frames.length - 1);
+      } else {
+        auto = (auto + 0.6) % (frames.length + 90);     // play, then hold on the sorted result
+        target = Math.min(auto, frames.length - 1);
+      }
+      shown = lerp(shown, target, p.inside ? 0.35 : 1);
+      const idx = Math.round(clamp(shown, 0, frames.length - 1));
+      const fr = frames[idx];
+
+      const gap = 4, base = h - 36;
+      const bw = (w - 32 - gap * (N - 1)) / N;
+      const finished = idx === frames.length - 1;
+      fr.a.forEach((v, i) => {
+        const bh = (v / N) * (base - 20);
+        const x = 16 + i * (bw + gap);
+        const active = fr.c.includes(i);
+        ctx.fillStyle = active ? `rgb(${ACCENT})`
+          : finished ? `rgba(${ACCENT},${0.25 + (v / N) * 0.6})`
+          : "rgba(236,235,231,.28)";
+        ctx.beginPath(); ctx.roundRect(x, base - bh, bw, bh, 2); ctx.fill();
+      });
+
+      // scrub bar
+      ctx.fillStyle = "rgba(236,235,231,.12)";
+      ctx.fillRect(16, base + 8, w - 32, 2);
+      ctx.fillStyle = `rgb(${ACCENT})`;
+      ctx.fillRect(16, base + 8, (w - 32) * (idx / (frames.length - 1)), 2);
+
+      ctx.font = "500 12px JetBrains Mono, monospace";
+      ctx.fillStyle = "rgba(236,235,231,.7)";
+      ctx.fillText(names[algoIndex], 16, h - 10);
+      ctx.textAlign = "right";
+      ctx.fillStyle = `rgba(${ACCENT},.85)`;
+      ctx.fillText(finished ? "sorted ✓" : `step ${idx} / ${frames.length - 1}`, w - 16, h - 10);
+      ctx.textAlign = "left";
+    });
+  }
 })();
