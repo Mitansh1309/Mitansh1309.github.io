@@ -337,6 +337,48 @@
   })();
 
   /* ------------------------------------------------------------
+     4. 3D tilt + spotlight on cards
+  ------------------------------------------------------------ */
+  if (finePointer) {
+    document.querySelectorAll(".tilt").forEach((el) => {
+      const max = el.classList.contains("job") ? 3 : 8;
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width;
+        const py = (e.clientY - r.top) / r.height;
+        el.classList.add("is-tilting");
+        el.style.transform = `perspective(900px) rotateX(${(0.5 - py) * max}deg) rotateY(${(px - 0.5) * max}deg) translateZ(0)`;
+        el.style.setProperty("--mx", px * 100 + "%");
+        el.style.setProperty("--my", py * 100 + "%");
+      });
+      el.addEventListener("pointerleave", () => {
+        el.classList.remove("is-tilting");
+        el.style.transform = "";
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------
+     5. magnetic buttons & links
+  ------------------------------------------------------------ */
+  if (finePointer) {
+    document.querySelectorAll(".magnetic").forEach((el) => {
+      const strength = el.classList.contains("contact-mail") ? 0.18 : 0.35;
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2);
+        const dy = e.clientY - (r.top + r.height / 2);
+        el.classList.add("is-pulling");
+        el.style.transform = `translate(${dx * strength}px, ${dy * strength}px)`;
+      });
+      el.addEventListener("pointerleave", () => {
+        el.classList.remove("is-pulling");
+        el.style.transform = "";
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------
      6. heading text scramble on hover (and once on reveal)
   ------------------------------------------------------------ */
   (function scramble() {
