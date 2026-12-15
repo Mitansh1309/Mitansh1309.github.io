@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mitansh Shringi — CS @ IIIT Bangalore</title>
+  <meta name="description" content="Mitansh Shringi — Computer Science engineer at IIIT Bangalore. AI/ML, algorithms, F1 and hip hop." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- custom cursor -->
+  <div class="cursor-dot" aria-hidden="true"></div>
+  <div class="cursor-ring" aria-hidden="true"><span class="cursor-label"></span></div>
+  <div class="page-glow" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a href="#top" class="nav-logo magnetic" data-cursor="Top">MS<span>.</span></a>
+    <nav>
+      <a href="#about" class="magnetic">About</a>
+      <a href="#interests" class="magnetic">Interests</a>
+      <a href="#work" class="magnetic">Work</a>
+      <a href="#projects" class="magnetic">Projects</a>
+      <a href="#contact" class="magnetic">Contact</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <canvas id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-inner">
+        <p class="eyebrow mono">// B.Tech Computer Science Engineering · IIIT Bangalore</p>
+        <h1 class="hero-name" aria-label="Mitansh Shringi">
+          <span class="line" data-split>Mitansh</span>
+          <span class="line" data-split>Shringi</span>
+        </h1>
+        <p class="hero-sub">
+          Computer science engineer focused on <em>backend systems</em> and <em>applied AI</em>,
+          from LLM pipelines and agent tooling to machine learning models
+          built on strong algorithmic foundations.
+        </p>
+        <div class="hero-cta">
+          <a href="#projects" class="btn btn-solid magnetic" data-cursor="Go">See my work</a>
+          <a href="#contact" class="btn btn-ghost magnetic" data-cursor="Say hi">Get in touch</a>
+        </div>
+      </div>
+      <figure class="hero-photo">
+        <div class="photo-wrap"><img src="mitansh.jpg" alt="Portrait of Mitansh Shringi" width="880" height="1100" /></div>
+        <figcaption class="mono"><span class="status-dot"></span><span class="route">Hyderabad → </span>IIIT Bangalore</figcaption>
+      </figure>
+      <div class="scroll-hint mono" aria-hidden="true">move your cursor · scroll ↓</div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="section">
+      <h2 class="section-title scramble" data-text="Hello, I'm Mitansh">Hello, I'm Mitansh</h2>
+      <div class="about-grid">
+        <div class="about-text reveal">
+          <p class="lead">
+            I'm <strong>Mitansh Shringi</strong>, a Computer Science Engineering undergraduate at
+            <strong>IIIT Bangalore</strong>, born and raised in <strong>Hyderabad</strong>.
+          </p>
+          <p>
+            My work sits where backend engineering meets <strong>applied AI</strong>. At MapmyGenome I built
+            a Java and Spring Boot pipeline that ranks research literature and generates content with LLMs,
+            now used to produce articles for 20,000 microbes. I've also led the development of an MCP server
+            for AI agents and built time-series forecasting models.
+          </p>
+          <p>
+            I'm most interested in <strong>machine learning</strong> and <strong>algorithms</strong>:
+            solutions that are correct, efficient and built to scale.
+          </p>
+          <p>
+            Outside of engineering, I follow <strong>Formula 1</strong> closely, enjoy <strong>hip hop</strong>,
+            and produce music under the alias <em>V1dar</em>.
+          </p>
+        </div>
+        <ul class="facts reveal mono">
+          <li><span>studying</span>B.Tech CSE, IIIT Bangalore '28</li>
+          <li><span>from</span>Hyderabad, India</li>
+          <li><span>into</span>AI/ML · algorithms · backend</li>
+          <li><span>off-hours</span>F1 · hip hop · music production</li>
+          <li><span>jee mains</span>99.62 percentile</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- INTERESTS -->
+    <section id="interests" class="section">
+      <h2 class="section-title scramble" data-text="Things I'm into">Things I'm into</h2>
+      <p class="section-note mono">hover over each card and move your cursor around</p>
+      <div class="interest-grid">
+        <article class="interest-card tilt reveal" data-viz="f1" data-cursor="Drive">
+          <canvas></canvas>
+          <div class="interest-meta">
+            <span class="mono tag">01</span>
+            <h3>Formula 1</h3>
+            <p>The car chases your cursor. Try a hairpin.</p>
+          </div>
+        </article>
+        <article class="interest-card tilt reveal" data-viz="beat" data-cursor="Drop">
+          <canvas></canvas>
+          <div class="interest-meta">
+            <span class="mono tag">02</span>
+            <h3>Hip Hop</h3>
+            <p>Your cursor is the mixer. Higher means louder.</p>
+          </div>
+        </article>
+        <article class="interest-card tilt reveal" data-viz="nn" data-cursor="Think">
+          <canvas></canvas>
+          <div class="interest-meta">
+            <span class="mono tag">03</span>
+            <h3>AI / ML</h3>
+            <p>A tiny neural net. Your cursor sets the inputs.</p>
+          </div>
+        </article>
+        <article class="interest-card tilt reveal" data-viz="sort" data-cursor="Scrub">
+          <canvas></canvas>
+          <div class="interest-meta">
+            <span class="mono tag">04</span>
+            <h3>Algorithms</h3>
+            <p>Move left and right to step through the sort. Click to switch algorithm.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- EXPERIENCE -->
+    <section id="work" class="section">
+      <h2 class="section-title scramble" data-text="Experience">Experience</h2>
+      <article class="job tilt reveal">
+        <div class="job-head">
+          <div>
+            <h3>MapmyGenome India Limited</h3>
+            <p class="job-role">Intern, Software Development (Backend &amp; AI) · Hyderabad</p>
+          </div>
+          <span class="mono date">May 2026 – Jul 2026</span>
+        </div>
+        <ul class="bullets">
+          <li>Built an <strong>AI-driven pipeline</strong> in Java and Spring Boot that ranks NCBI research articles by relevance and generates structured microbiome content with LLMs. It is now used to generate articles for <strong>20,000 microbes</strong>.</li>
+          <li>Built the data ingestion layer on NCBI REST APIs with batch retrieval, using streaming <strong>SAX parsing</strong> instead of slower DOM/XPath so extraction scales across hundreds of papers.</li>
+          <li>Designed a <strong>relevance-scoring algorithm</strong> using field-weighted keyword matching, tuned on a corpus of about 547 papers, with top-ranked retrieval through MySQL window functions and Spring Data JPA.</li>
+          <li>Integrated the <strong>Gemini API</strong> and Gemma models using prompt engineering and strict JSON schemas, turning model output into formatted HTML articles.</li>
+        </ul>
+        <div class="chips">
+          <span>Java</span><span>Spring Boot</span><span>MySQL</span><span>LLMs</span><span>Gemini</span><span>REST</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- PROJECTS -->
+    <section id="projects" class="section">
+      <h2 class="section-title scramble" data-text="Projects">Projects</h2>
+      <div class="project-grid">
+        <a class="project tilt reveal" href="https://github.com/Mitansh1309/yvi-mcp" target="_blank" rel="noopener" data-cursor="GitHub ↗">
+          <span class="mono tag">tech lead · team of 4</span>
+          <h3>YVI-MCP</h3>
+          <p class="project-sub">YouTube Video Intelligence Server</p>
+          <p>A Model Context Protocol server whose <strong>13 tools</strong> let AI agents like Claude search, recommend and curate YouTube videos. I engineered the server core: typed tool schemas, error handling, logging, a CLI, and a playlist tool that writes to a user's account only after explicit confirmation.</p>
+          <div class="project-stats">
+            <div><b data-count="1141">0</b><small>tests passing</small></div>
+            <div><b data-count="98.4" data-decimals="1" data-suffix="%">0</b><small>coverage</small></div>
+          </div>
+          <div class="chips"><span>Python</span><span>MCP</span><span>Pydantic</span><span>Pytest</span><span>GitHub Actions</span></div>
+        </a>
+        <a class="project tilt reveal" href="https://github.com/praneethem/Traffic-Prediction" target="_blank" rel="noopener" data-cursor="GitHub ↗">
+          <span class="mono tag">ML · team of 4</span>
+          <h3>Traffic Flow Forecasting</h3>
+          <p class="project-sub">Freeway traffic, 15 &amp; 60 minutes ahead</p>
+          <p>Forecast traffic for 100 sensors by comparing <strong>9 ML models</strong> on 3 years of time-series data. I owned preprocessing (sensor selection, cleaning, imputation), the baselines, the Decision Tree model and error analysis. Delivered through an interactive Streamlit app.</p>
+          <div class="project-stats">
+            <div><b data-count="26.7" data-decimals="1" data-suffix="%">0</b><small>lower MAE (15 min)</small></div>
+            <div><b data-count="22.0" data-decimals="1" data-suffix="%">0</b><small>lower MAE (60 min)</small></div>
+          </div>
+          <div class="chips"><span>Python</span><span>Scikit-learn</span><span>LightGBM</span><span>Pandas</span><span>Streamlit</span></div>
+        </a>
+        <a class="project tilt reveal" href="https://github.com/Mitansh1309/ONLINE-BANKING-SYSTEM" target="_blank" rel="noopener" data-cursor="GitHub ↗">
+          <span class="mono tag">backend · team of 3</span>
+          <h3>Online Banking System</h3>
+          <p class="project-sub">Spring Boot REST backend</p>
+          <p>A backend covering accounts, deposits, withdrawals, and loan and credit card requests. I implemented the admin controller and service layers for transaction history and request approvals, with JSON persistence through Jackson, and validated everything in Postman.</p>
+          <div class="project-stats">
+            <div><b data-count="15">0</b><small>REST endpoints</small></div>
+          </div>
+          <div class="chips"><span>Java</span><span>Spring Boot</span><span>REST API</span><span>Postman</span></div>
+        </a>
+      </div>
+    </section>
+
+    <!-- SKILLS -->
+    <section id="skills" class="section">
+      <h2 class="section-title scramble" data-text="Toolkit">Toolkit</h2>
+      <div class="skills-grid">
+        <div class="skill-group reveal">
+          <h4 class="mono">languages</h4>
+          <div class="chips big"><span>Java</span><span>Python</span><span>C</span><span>C++</span><span>SQL</span></div>
+        </div>
+        <div class="skill-group reveal">
+          <h4 class="mono">backend &amp; databases</h4>
+          <div class="chips big"><span>Spring Boot</span><span>Spring Data JPA</span><span>RESTful APIs</span><span>JDBC</span><span>MySQL</span></div>
+        </div>
+        <div class="skill-group reveal">
+          <h4 class="mono">ai &amp; machine learning</h4>
+          <div class="chips big"><span>LLM Integration</span><span>Prompt Engineering</span><span>MCP</span><span>Scikit-learn</span><span>LightGBM</span><span>Pandas</span><span>NumPy</span></div>
+        </div>
+        <div class="skill-group reveal">
+          <h4 class="mono">tools &amp; concepts</h4>
+          <div class="chips big"><span>Git</span><span>GitHub Actions</span><span>CI/CD</span><span>Pytest</span><span>Postman</span><span>OOP</span><span>Multithreading</span><span>IPC</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACHIEVEMENTS -->
+    <section id="achievements" class="section">
+      <h2 class="section-title scramble" data-text="Highlights">Highlights</h2>
+      <div class="stat-grid">
+        <div class="stat tilt reveal"><b data-count="99.62" data-decimals="2">0</b><span>JEE Mains percentile, AIR 6173</span></div>
+        <div class="stat tilt reveal"><b data-count="3" data-prefix="#">0</b><span>World Robot Olympiad regionals, then National Finals in Ahmedabad</span></div>
+        <div class="stat tilt reveal"><b data-count="1" data-prefix="#">0</b><span>Basketball national winners at the IBSO tournament</span></div>
+        <div class="stat tilt reveal"><b data-count="9000" data-suffix="+">0</b><span>Spotify streams as music producer "V1dar"</span></div>
+      </div>
+    </section>
+
+    <!-- EDUCATION -->
+    <section id="education" class="section">
+      <h2 class="section-title scramble" data-text="Education">Education</h2>
+      <ol class="timeline">
+        <li class="reveal">
+          <span class="mono date">2024 – 2028</span>
+          <h3>International Institute of Information Technology, Bangalore</h3>
+          <p>B.Tech, Computer Science Engineering</p>
+          <p class="muted">Coursework: Data Structures &amp; Algorithms, Operating Systems, Computer Networks, DBMS, Computer Architecture, Optimization, Discrete Mathematics</p>
+        </li>
+        <li class="reveal">
+          <span class="mono date">2023 – 2024</span>
+          <h3>Naveen Public School, Delhi</h3>
+          <p>CBSE Class 12 · 87.2%</p>
+        </li>
+        <li class="reveal">
+          <span class="mono date">2021 – 2022</span>
+          <h3>Oakridge International School, Khajaguda</h3>
+          <p>CBSE Class 10 · 84.6%</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="section contact">
+      <p class="mono eyebrow">// let's talk</p>
+      <h2 class="contact-title">Got an idea, an internship,<br />or a good F1 take?</h2>
+      <a class="contact-mail magnetic" href="mailto:mitansh.shringi@gmail.com" data-cursor="Email">mitansh.shringi@gmail.com</a>
+      <div class="contact-links">
+        <a class="btn btn-ghost magnetic" href="https://github.com/Mitansh1309" target="_blank" rel="noopener" data-cursor="↗">GitHub</a>
+        <a class="btn btn-ghost magnetic" href="https://linkedin.com/in/mitansh-shringi" target="_blank" rel="noopener" data-cursor="↗">LinkedIn</a>
+        <a class="btn btn-ghost magnetic" href="Mitansh_Shringi_Resume.pdf" target="_blank" rel="noopener" data-cursor="PDF">Resume</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer mono">
+    <span>© 2026 Mitansh Shringi</span>
+    <span>Bangalore · Hyderabad</span>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
