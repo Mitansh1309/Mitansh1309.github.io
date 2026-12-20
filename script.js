@@ -1,9 +1,13 @@
 (() => {
   "use strict";
 
+  document.documentElement.classList.add("js");
+  const loadedAt = performance.now();
   const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ACCENT = "255, 75, 43";
+  const ACCENT = "139, 92, 246";      // violet-500
+  const SOFT = "167, 139, 250";       // violet-400
+  const TEXT = "244, 243, 250";
   const mouse = { x: innerWidth / 2, y: innerHeight / 2, moved: false };
 
   addEventListener("pointermove", (e) => {
@@ -13,7 +17,7 @@
   }, { passive: true });
 
   /* ------------------------------------------------------------
-     helpers
+     helpers (also used by projects.js through window.Site)
   ------------------------------------------------------------ */
   const lerp = (a, b, t) => a + (b - a) * t;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -55,6 +59,7 @@
       const r = el.getBoundingClientRect();
       p.x = e.clientX - r.left;
       p.y = e.clientY - r.top;
+      p.inside = true;
     });
     return p;
   }
@@ -81,7 +86,7 @@
     };
     requestAnimationFrame(render);
 
-    const interactive = "a, button, .tilt, .hero-photo, .chips span, .facts li, [data-cursor]";
+    const interactive = "a, button, .tilt, .avatar, .badge, .skill, [data-cursor]";
     // pointerover fires for every element entered, so derive the ring state from it
     document.addEventListener("pointerover", (e) => {
       const hovering = !!e.target.closest(interactive);
@@ -100,29 +105,121 @@
   }
 
   /* ------------------------------------------------------------
-     2. hero: particle network that reacts to the cursor
+     2. Magic UI flickering grid (top strip + contact card)
+  ------------------------------------------------------------ */
+  document.querySelectorAll("canvas.flicker").forEach((canvas) => {
+    const size = +canvas.dataset.square || 3, gap = +canvas.dataset.gap || 5;
+    const maxOpacity = +canvas.dataset.opacity || 0.3;
+    let cols = 0, rows = 0, cells = new Float32Array(0);
+    const s = setupCanvas(canvas, ({ w, h }) => {
+      cols = Math.ceil(w / (size + gap));
+      rows = Math.ceil(h / (size + gap));
+      cells = new Float32Array(cols * rows).map(() => Math.random() * maxOpacity);
+    });
+    const local = trackLocalPointer(canvas.parentElement);
+    let last = 0;
+    const draw = () => {
+      const { ctx, w, h } = s;
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < cols; i++) {
+        for (let j = 0; j < rows; j++) {
+          const x = i * (size + gap), y = j * (size + gap);
+          let o = cells[i * rows + j];
+          // cells near the cursor light up
+          if (local.inside) {
+            const d = Math.hypot(x - local.x, y - local.y);
+            if (d < 90) o = Math.max(o, (1 - d / 90) * 0.9);
+          }
+          ctx.fillStyle = `rgba(${SOFT},${o})`;
+          ctx.fillRect(x, y, size, size);
+        }
+      }
+    };
+    if (reducedMotion) { draw(); return; }
+    loopWhileVisible(canvas, (t) => {
+      const dt = Math.min(t - last, 100) / 1000; last = t;
+      for (let k = 0; k < cells.length; k++) if (Math.random() < 0.6 * dt) cells[k] = Math.random() * maxOpacity;
+      draw();
+    });
+  });
+
+  /* ------------------------------------------------------------
+     3. top tabs with a sliding indicator
+  ------------------------------------------------------------ */
+  document.querySelectorAll(".tabs").forEach((tabs) => {
+    tabs.classList.add("js");
+    const ind = document.createElement("span");
+    ind.className = "tab-indicator";
+    ind.setAttribute("aria-hidden", "true");
+    tabs.prepend(ind);
+    const current = tabs.querySelector('[aria-current="page"]') || tabs.querySelector(".tab");
+    const moveTo = (el, animate = true) => {
+      if (!animate) ind.style.transition = "none";
+      ind.style.width = el.offsetWidth + "px";
+      ind.style.translate = el.offsetLeft + "px 0";
+      if (!animate) { ind.offsetWidth; ind.style.transition = ""; }
+    };
+    moveTo(current, false);
+    tabs.querySelectorAll(".tab").forEach((t) => t.addEventListener("pointerenter", () => moveTo(t)));
+    tabs.addEventListener("pointerleave", () => moveTo(current));
+    addEventListener("resize", () => moveTo(current, false));
+    document.fonts && document.fonts.ready.then(() => moveTo(current, false));
+  });
+
+  /* ------------------------------------------------------------
+     4. Magic UI dock: icons magnify near the cursor
+  ------------------------------------------------------------ */
+  document.querySelectorAll(".dock").forEach((dock) => {
+    if (!finePointer || reducedMotion) return;
+    const BASE = 40, MAG = 60, DIST = 110;
+    const items = [...dock.querySelectorAll(".dock-item")].map((el) => ({ el, size: BASE, svg: el.querySelector("svg") }));
+    let px = Infinity, running = false;
+    dock.addEventListener("pointermove", (e) => { px = e.clientX; kick(); });
+    dock.addEventListener("pointerleave", () => { px = Infinity; kick(); });
+    function frame() {
+      let moving = false;
+      for (const it of items) {
+        const r = it.el.getBoundingClientRect();
+        const d = Math.abs(px - (r.left + r.width / 2));
+        const target = d < DIST ? lerp(MAG, BASE, d / DIST) : BASE;
+        it.size = lerp(it.size, target, 0.25);
+        if (Math.abs(it.size - target) > 0.2) moving = true; else it.size = target;
+        it.el.style.width = it.el.style.height = it.size + "px";
+        const icon = it.size * 0.5;
+        it.svg.style.width = it.svg.style.height = icon + "px";
+      }
+      if (moving) requestAnimationFrame(frame); else running = false;
+    }
+    function kick() { if (!running) { running = true; requestAnimationFrame(frame); } }
+  });
+
+  /* ------------------------------------------------------------
+     5. hero: particle network that reacts to the cursor
   ------------------------------------------------------------ */
   (function heroParticles() {
     const canvas = document.getElementById("hero-canvas");
-    const hero = canvas.parentElement;
-    const local = trackLocalPointer(hero);
+    if (!canvas) return;
+    const local = trackLocalPointer(canvas.parentElement);
     let particles = [];
     const s = setupCanvas(canvas, ({ w, h }) => {
-      const count = Math.round(clamp((w * h) / 14000, 30, 110));
+      const count = Math.round(clamp((w * h) / 12000, 24, 90));
       particles = Array.from({ length: count }, () => ({
         x: Math.random() * w, y: Math.random() * h,
         vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35,
         r: Math.random() * 1.6 + 0.6,
       }));
     });
-    const LINK = 130, REACH = 190;
+    const LINK = 120, REACH = 170;
+    // the canvas is offset from its parent, so convert parent coords to canvas coords
+    const offset = () => canvas.offsetTop;
 
     loopWhileVisible(canvas, () => {
       const { ctx, w, h } = s;
+      const lx = local.x, ly = local.y - offset();
       ctx.clearRect(0, 0, w, h);
       for (const p of particles) {
         if (local.inside) {
-          const dx = p.x - local.x, dy = p.y - local.y;
+          const dx = p.x - lx, dy = p.y - ly;
           const d = Math.hypot(dx, dy);
           if (d < REACH && d > 0.1) {
             const f = (1 - d / REACH) * 0.9;
@@ -131,7 +228,6 @@
           }
         }
         p.vx *= 0.94; p.vy *= 0.94;
-        // keep a little ambient drift
         if (!reducedMotion) { p.vx += (Math.random() - 0.5) * 0.04; p.vy += (Math.random() - 0.5) * 0.04; }
         p.x += p.vx; p.y += p.vy;
         if (p.x < 0) p.x += w; if (p.x > w) p.x -= w;
@@ -143,44 +239,52 @@
           const b = particles[j];
           const d = Math.hypot(a.x - b.x, a.y - b.y);
           if (d < LINK) {
-            ctx.strokeStyle = `rgba(255,255,255,${(1 - d / LINK) * 0.12})`;
+            ctx.strokeStyle = `rgba(${SOFT},${(1 - d / LINK) * 0.14})`;
             ctx.lineWidth = 1;
             ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
           }
         }
         if (local.inside) {
-          const d = Math.hypot(a.x - local.x, a.y - local.y);
+          const d = Math.hypot(a.x - lx, a.y - ly);
           if (d < REACH + 60) {
-            ctx.strokeStyle = `rgba(${ACCENT},${(1 - d / (REACH + 60)) * 0.5})`;
-            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(local.x, local.y); ctx.stroke();
+            ctx.strokeStyle = `rgba(${ACCENT},${(1 - d / (REACH + 60)) * 0.6})`;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(lx, ly); ctx.stroke();
           }
         }
-        ctx.fillStyle = "rgba(255,255,255,.55)";
+        ctx.fillStyle = `rgba(${TEXT},.5)`;
         ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2); ctx.fill();
       }
     });
   })();
 
   /* ------------------------------------------------------------
-     3. hero name: letters get pushed away from the cursor
+     6. hero name: letters get pushed away from the cursor
   ------------------------------------------------------------ */
   (function nameLetters() {
     const lines = document.querySelectorAll("[data-split]");
+    if (!lines.length) return;
     const chars = [];
     lines.forEach((line) => {
       const text = line.textContent;
       line.textContent = "";
       line.setAttribute("aria-hidden", "true");
-      for (const ch of text) {
-        const span = document.createElement("span");
-        span.className = "char";
-        span.textContent = ch;
-        line.appendChild(span);
-        chars.push({ el: span, x: 0, y: 0, rot: 0 });
-      }
+      // keep words together so the line only wraps between words
+      text.split(/(\s+)/).forEach((word) => {
+        if (/^\s+$/.test(word)) { line.appendChild(document.createTextNode(" ")); return; }
+        const w = document.createElement("span");
+        w.style.whiteSpace = "nowrap";
+        for (const ch of word) {
+          const span = document.createElement("span");
+          span.className = "char";
+          span.textContent = ch;
+          w.appendChild(span);
+          chars.push({ el: span, x: 0, y: 0, rot: 0 });
+        }
+        line.appendChild(w);
+      });
     });
     if (!finePointer || reducedMotion) return;
-    const R = 200;
+    const R = 130, PUSH = 22;
     const tick = () => {
       for (const c of chars) {
         const r = c.el.getBoundingClientRect();
@@ -192,9 +296,9 @@
         let tx = 0, ty = 0, trot = 0;
         if (mouse.moved && d < R) {
           const f = Math.pow(1 - d / R, 2);
-          tx = (dx / (d || 1)) * f * 46;
-          ty = (dy / (d || 1)) * f * 46;
-          trot = (dx / (d || 1)) * f * 18;
+          tx = (dx / (d || 1)) * f * PUSH;
+          ty = (dy / (d || 1)) * f * PUSH;
+          trot = (dx / (d || 1)) * f * 16;
         }
         c.x = lerp(c.x, tx, 0.15);
         c.y = lerp(c.y, ty, 0.15);
@@ -208,10 +312,10 @@
   })();
 
   /* ------------------------------------------------------------
-     3b. portrait: bursts into pixels around the cursor, then reassembles
+     7. avatar: bursts into pixels around the cursor, then reassembles
   ------------------------------------------------------------ */
   (function pixelPortrait() {
-    const figure = document.querySelector(".hero-photo");
+    const figure = document.querySelector(".avatar");
     const wrap = figure && figure.querySelector(".photo-wrap");
     if (!wrap || reducedMotion) return;
     const img = wrap.querySelector("img");
@@ -221,14 +325,13 @@
     wrap.appendChild(canvas);
     const ctx = canvas.getContext("2d");
 
-    const PAD = 90;          // room around the photo for flying pixels
-    const R = 110;           // cursor repel radius
-    const RADIUS = 16;       // photo corner radius
+    const PAD = 80;          // room around the photo for flying pixels
+    const R = 64;            // cursor repel radius
     let w = 0, h = 0, dpr = 1, parts = [], src = null, running = false;
     const ptr = { x: -1e4, y: -1e4, inside: false };
 
     function build() {
-      w = img.clientWidth; h = img.clientHeight;
+      w = wrap.clientWidth; h = wrap.clientHeight;
       if (!w || !h) return;
       dpr = Math.min(devicePixelRatio || 1, 2);
       Object.assign(canvas.style, {
@@ -239,21 +342,28 @@
       canvas.height = Math.round((h + PAD * 2) * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // a pre-scaled copy of the photo; each pixel block is copied from it
+      // a pre-scaled, centre-cropped copy of the photo; each pixel block is copied from it
       // (drawImage only, never getImageData, so it also works from file://)
       src = document.createElement("canvas");
       src.width = Math.round(w * dpr); src.height = Math.round(h * dpr);
-      src.getContext("2d").drawImage(img, 0, 0, src.width, src.height);
+      // data-crop is the square (in photo pixels) the CSS shows inside the circle
+      const [sx, sy, sw, sh] = (img.dataset.crop || `0 0 ${img.naturalWidth} ${img.naturalHeight}`).split(/\s+/).map(Number);
+      src.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, src.width, src.height);
 
-      const cell = Math.max(5, Math.round(w / 58));
+      const cell = Math.max(4, Math.round(w / 34));
       parts = [];
+      const cx = w / 2, cy = h / 2, rad = w / 2;
       for (let y = 0; y < h; y += cell)
-        for (let x = 0; x < w; x += cell)
+        for (let x = 0; x < w; x += cell) {
+          // skip blocks entirely outside the circle
+          const nx = clamp(cx, x, x + cell), ny = clamp(cy, y, y + cell);
+          if (Math.hypot(nx - cx, ny - cy) > rad) continue;
           parts.push({
             hx: x + PAD, hy: y + PAD, x: x + PAD, y: y + PAD, vx: 0, vy: 0,
             k: 0.5 + Math.random() * 1.1,   // how loose this pixel is, so they scatter unevenly
             cw: Math.min(cell, w - x), ch: Math.min(cell, h - y),
           });
+        }
       wrap.classList.add("pixel-ready");
       draw();
     }
@@ -265,13 +375,12 @@
 
     function draw() {
       ctx.clearRect(0, 0, w + PAD * 2, h + PAD * 2);
-      // settled pixels: clipped to the rounded photo, drawn seamlessly
+      // settled pixels: clipped to the round avatar, drawn seamlessly
       ctx.save();
-      ctx.beginPath(); ctx.roundRect(PAD, PAD, w, h, RADIUS); ctx.clip();
+      ctx.beginPath(); ctx.arc(PAD + w / 2, PAD + h / 2, w / 2, 0, Math.PI * 2); ctx.clip();
       for (const p of parts) if (atHome(p)) blit(p, p.hx, p.hy, 0);
       ctx.restore();
-      // loose pixels: drawn as separate little tiles
-      for (const p of parts) if (!atHome(p)) blit(p, p.x, p.y, 1.2);
+      for (const p of parts) if (!atHome(p)) blit(p, p.x, p.y, 1);
     }
 
     function step() {
@@ -281,7 +390,7 @@
           const dx = p.x + p.cw / 2 - ptr.x, dy = p.y + p.ch / 2 - ptr.y;
           const d2 = dx * dx + dy * dy;
           if (d2 < R * R) {
-            const d = Math.sqrt(d2) || 1, f = (1 - d / R) * 4.2 * p.k;
+            const d = Math.sqrt(d2) || 1, f = (1 - d / R) * 3.4 * p.k;
             p.vx += (dx / d) * f; p.vy += (dy / d) * f;
           }
         }
@@ -325,130 +434,142 @@
     };
     figure.addEventListener("pointerenter", (e) => {
       toLocal(e); ptr.inside = true;
-      burst(ptr.x, ptr.y, R * 1.9, 16);         // pop on entry
+      burst(ptr.x, ptr.y, R * 1.9, 12);         // pop on entry
     });
     figure.addEventListener("pointermove", (e) => { toLocal(e); ptr.inside = true; kick(); });
     figure.addEventListener("pointerleave", () => { ptr.inside = false; ptr.x = ptr.y = -1e4; kick(); });
-    figure.addEventListener("click", (e) => { toLocal(e); burst(ptr.x, ptr.y, Math.max(w, h) * 1.2, 34); });
+    figure.addEventListener("click", (e) => { toLocal(e); burst(ptr.x, ptr.y, Math.max(w, h) * 1.4, 26); });
 
     if (img.complete && img.naturalWidth) build();
     else img.addEventListener("load", build, { once: true });
-    new ResizeObserver(() => { if (img.complete && img.naturalWidth) build(); }).observe(img);
+    new ResizeObserver(() => { if (img.complete && img.naturalWidth) build(); }).observe(wrap);
   })();
 
   /* ------------------------------------------------------------
-     4. 3D tilt + spotlight on cards
+     8. 3D tilt + spotlight on cards
   ------------------------------------------------------------ */
-  if (finePointer) {
-    document.querySelectorAll(".tilt").forEach((el) => {
-      const max = el.classList.contains("job") ? 3 : 8;
-      el.addEventListener("pointermove", (e) => {
-        const r = el.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width;
-        const py = (e.clientY - r.top) / r.height;
-        el.classList.add("is-tilting");
-        el.style.transform = `perspective(900px) rotateX(${(0.5 - py) * max}deg) rotateY(${(px - 0.5) * max}deg) translateZ(0)`;
-        el.style.setProperty("--mx", px * 100 + "%");
-        el.style.setProperty("--my", py * 100 + "%");
-      });
-      el.addEventListener("pointerleave", () => {
-        el.classList.remove("is-tilting");
-        el.style.transform = "";
-      });
+  function bindTilt(el) {
+    if (!finePointer || el._tilt) return;
+    el._tilt = true;
+    const max = +(el.dataset.tilt || 7);
+    el.addEventListener("pointermove", (e) => {
+      const r = el.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      el.classList.add("is-tilting");
+      el.style.transform = `perspective(900px) rotateX(${(0.5 - py) * max}deg) rotateY(${(px - 0.5) * max}deg) translateZ(0)`;
+      el.style.setProperty("--mx", px * 100 + "%");
+      el.style.setProperty("--my", py * 100 + "%");
+    });
+    el.addEventListener("pointerleave", () => {
+      el.classList.remove("is-tilting");
+      el.style.transform = "";
     });
   }
+  document.querySelectorAll(".tilt").forEach(bindTilt);
 
   /* ------------------------------------------------------------
-     5. magnetic buttons & links
+     9. magnetic buttons & links
   ------------------------------------------------------------ */
-  if (finePointer) {
-    document.querySelectorAll(".magnetic").forEach((el) => {
-      const strength = el.classList.contains("contact-mail") ? 0.18 : 0.35;
-      el.addEventListener("pointermove", (e) => {
-        const r = el.getBoundingClientRect();
-        const dx = e.clientX - (r.left + r.width / 2);
-        const dy = e.clientY - (r.top + r.height / 2);
-        el.classList.add("is-pulling");
-        el.style.transform = `translate(${dx * strength}px, ${dy * strength}px)`;
-      });
-      el.addEventListener("pointerleave", () => {
-        el.classList.remove("is-pulling");
-        el.style.transform = "";
-      });
+  function bindMagnetic(el) {
+    if (!finePointer || el._magnetic) return;
+    el._magnetic = true;
+    const strength = +(el.dataset.pull || 0.3);
+    el.addEventListener("pointermove", (e) => {
+      const r = el.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height / 2);
+      el.classList.add("is-pulling");
+      el.style.transform = `translate(${dx * strength}px, ${dy * strength}px)`;
+    });
+    el.addEventListener("pointerleave", () => {
+      el.classList.remove("is-pulling");
+      el.style.transform = "";
     });
   }
+  document.querySelectorAll(".magnetic").forEach(bindMagnetic);
 
   /* ------------------------------------------------------------
-     6. heading text scramble on hover (and once on reveal)
+     10. heading text scramble on hover (and once on reveal)
   ------------------------------------------------------------ */
-  (function scramble() {
-    const glyphs = "!<>-_\\/[]{}=+*^?#01";
-    const run = (el) => {
-      if (el._scrambling) return;
-      el._scrambling = true;
-      const final = el.dataset.text;
-      const start = performance.now(), dur = 600;
-      const step = (now) => {
-        const p = clamp((now - start) / dur, 0, 1);
-        const settled = Math.floor(p * final.length);
-        let out = "";
-        for (let i = 0; i < final.length; i++) {
-          if (i < settled || final[i] === " ") out += final[i];
-          else out += glyphs[(Math.random() * glyphs.length) | 0];
-        }
-        el.textContent = out;
-        if (p < 1) requestAnimationFrame(step);
-        else { el.textContent = final; el._scrambling = false; }
-      };
-      requestAnimationFrame(step);
+  const glyphs = "!<>-_\\/[]{}=+*^?#01";
+  function scramble(el) {
+    if (el._scrambling) return;
+    el._scrambling = true;
+    const final = el.dataset.text || el.textContent;
+    el.dataset.text = final;
+    const start = performance.now(), dur = 600;
+    const step = (now) => {
+      const p = clamp((now - start) / dur, 0, 1);
+      const settled = Math.floor(p * final.length);
+      let out = "";
+      for (let i = 0; i < final.length; i++) {
+        if (i < settled || final[i] === " ") out += final[i];
+        else out += glyphs[(Math.random() * glyphs.length) | 0];
+      }
+      el.textContent = out;
+      if (p < 1) requestAnimationFrame(step);
+      else { el.textContent = final; el._scrambling = false; }
     };
-    document.querySelectorAll(".scramble").forEach((el) => {
-      el.addEventListener("pointerenter", () => run(el));
-      if (!reducedMotion) {
-        const io = new IntersectionObserver(([e]) => {
-          if (e.isIntersecting) { run(el); io.disconnect(); }
-        }, { threshold: 0.6 });
-        io.observe(el);
-      }
-    });
-  })();
-
-  /* ------------------------------------------------------------
-     7. reveal on scroll + count-up numbers
-  ------------------------------------------------------------ */
-  (function revealAndCount() {
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        e.target.classList.add("in");
-        e.target.querySelectorAll("[data-count]").forEach(countUp);
-        if (e.target.matches("[data-count]")) countUp(e.target);
-        io.unobserve(e.target);
-      }
-    }, { threshold: 0.15 });
-    document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
-
-    function countUp(el) {
-      if (el._counted) return;
-      el._counted = true;
-      const target = parseFloat(el.dataset.count);
-      const dec = parseInt(el.dataset.decimals || "0", 10);
-      const pre = el.dataset.prefix || "", suf = el.dataset.suffix || "";
-      const fmt = (v) => pre + v.toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf;
-      if (reducedMotion) { el.textContent = fmt(target); return; }
-      const start = performance.now(), dur = 1400;
-      const step = (now) => {
-        const p = clamp((now - start) / dur, 0, 1);
-        const eased = 1 - Math.pow(1 - p, 3);
-        el.textContent = fmt(target * eased);
-        if (p < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
+    requestAnimationFrame(step);
+  }
+  document.querySelectorAll(".scramble").forEach((el) => {
+    el.addEventListener("pointerenter", () => scramble(el));
+    if (!reducedMotion) {
+      const io = new IntersectionObserver(([e]) => {
+        if (e.isIntersecting) { scramble(el); io.disconnect(); }
+      }, { threshold: 0.6 });
+      io.observe(el);
     }
-  })();
+  });
 
   /* ------------------------------------------------------------
-     8. interest card visualisations
+     11. blur-fade in on scroll + count-up numbers
+  ------------------------------------------------------------ */
+  function countUp(el) {
+    if (el._counted) return;
+    el._counted = true;
+    const target = parseFloat(el.dataset.count);
+    const dec = parseInt(el.dataset.decimals || "0", 10);
+    const pre = el.dataset.prefix || "", suf = el.dataset.suffix || "";
+    const fmt = (v) => pre + v.toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf;
+    if (reducedMotion) { el.textContent = fmt(target); return; }
+    const start = performance.now(), dur = 1400;
+    const step = (now) => {
+      const p = clamp((now - start) / dur, 0, 1);
+      el.textContent = fmt(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  const fadeIO = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      // the staggered delays are for the first screen; things scrolled to later appear at once
+      if (performance.now() - loadedAt > 1200) e.target.style.setProperty("--d", "0s");
+      e.target.classList.add("in");
+      e.target.querySelectorAll("[data-count]").forEach(countUp);
+      if (e.target.matches("[data-count]")) countUp(e.target);
+      fadeIO.unobserve(e.target);
+    }
+  }, { threshold: 0.1 });
+  function observeFade(root) { root.querySelectorAll(".blur-fade:not(.in)").forEach((el) => fadeIO.observe(el)); }
+  observeFade(document);
+
+  /* ------------------------------------------------------------
+     12. accordion rows (work experience)
+  ------------------------------------------------------------ */
+  document.querySelectorAll(".resume-row[data-accordion]").forEach((row) => {
+    const btn = row.querySelector(".resume-trigger");
+    btn.addEventListener("click", () => {
+      const open = !row.classList.contains("open");
+      row.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", open);
+    });
+  });
+
+  /* ------------------------------------------------------------
+     13. interest card visualisations
   ------------------------------------------------------------ */
   const vizzes = { f1: vizF1, beat: vizBeat, nn: vizNeuralNet, sort: vizSort };
   document.querySelectorAll(".interest-card").forEach((card) => {
@@ -483,8 +604,6 @@
       if (trail.length > 70) trail.shift();
 
       ctx.clearRect(0, 0, w, h);
-
-      // racing line, brighter when faster
       for (let i = 1; i < trail.length; i++) {
         const a = trail[i - 1], b = trail[i];
         const k = i / trail.length;
@@ -502,7 +621,7 @@
       [[-12, -9], [-12, 6], [8, -8.5], [8, 5.5]].forEach(([x, y]) => {
         ctx.beginPath(); ctx.roundRect(x, y, 8, 3, 1); ctx.fill();
       });
-      ctx.fillStyle = "#e8e6e3";
+      ctx.fillStyle = "#e9e7f2";
       ctx.fillRect(-16, -7, 3, 14);                // rear wing
       ctx.fillRect(14, -8, 3, 16);                 // front wing
       ctx.fillStyle = `rgb(${ACCENT})`;
@@ -510,18 +629,17 @@
       ctx.moveTo(-14, -4); ctx.lineTo(4, -5); ctx.lineTo(18, -1.5);
       ctx.lineTo(18, 1.5); ctx.lineTo(4, 5); ctx.lineTo(-14, 4); ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = "#0a0a0c";
+      ctx.fillStyle = "#0b0a10";
       ctx.beginPath(); ctx.ellipse(-1, 0, 3.5, 2.2, 0, 0, Math.PI * 2); ctx.fill(); // cockpit
       ctx.restore();
 
-      // speedometer readout
       const kph = Math.round(car.speed * 38);
-      ctx.font = "500 12px JetBrains Mono, monospace";
-      ctx.fillStyle = "rgba(236,235,231,.7)";
+      ctx.font = "500 12px Geist Mono, monospace";
+      ctx.fillStyle = `rgba(${TEXT},.7)`;
       ctx.fillText(`${String(kph).padStart(3, " ")} km/h`, 14, h - 16);
       if (p.inside) best = Math.max(best, kph);
       ctx.textAlign = "right";
-      ctx.fillStyle = `rgba(${ACCENT},.8)`;
+      ctx.fillStyle = `rgba(${SOFT},.9)`;
       ctx.fillText(`top ${best} km/h`, w - 14, h - 16);
       ctx.textAlign = "left";
     });
@@ -531,7 +649,7 @@
   function vizBeat(canvas, p) {
     const s = setupCanvas(canvas);
     const N = 36;
-    const bars = Array.from({ length: N }, (_, i) => ({ h: 0, phase: Math.random() * 6.28, speed: 0.6 + Math.random() * 1.6, peak: 0 }));
+    const bars = Array.from({ length: N }, () => ({ h: 0, phase: Math.random() * 6.28, speed: 0.6 + Math.random() * 1.6, peak: 0 }));
     const BPM = 90;
     let volume = 0.35;
 
@@ -549,7 +667,6 @@
       for (let i = 0; i < N; i++) {
         const b = bars[i];
         const xn = i / (N - 1);
-        // low bars carry the kick, mids carry the snare, everything wiggles a bit
         let level = 0.15 + 0.25 * Math.abs(Math.sin(t / 1000 * b.speed * 3 + b.phase));
         level += kick * Math.exp(-xn * 4) * 0.9;
         level += snare * Math.exp(-Math.pow((xn - 0.55) * 4, 2)) * 0.7;
@@ -564,18 +681,18 @@
         const x = 16 + i * (bw + gap);
         const grad = ctx.createLinearGradient(0, base, 0, base - b.h);
         grad.addColorStop(0, `rgba(${ACCENT},.95)`);
-        grad.addColorStop(1, "rgba(255,190,120,.9)");
+        grad.addColorStop(1, "rgba(232,121,249,.9)");
         ctx.fillStyle = grad;
         ctx.beginPath(); ctx.roundRect(x, base - b.h, bw, b.h, 2); ctx.fill();
-        ctx.fillStyle = "rgba(236,235,231,.75)";
+        ctx.fillStyle = `rgba(${TEXT},.75)`;
         ctx.fillRect(x, base - b.peak - 5, bw, 2);
       }
 
-      ctx.font = "500 12px JetBrains Mono, monospace";
-      ctx.fillStyle = "rgba(236,235,231,.7)";
+      ctx.font = "500 12px Geist Mono, monospace";
+      ctx.fillStyle = `rgba(${TEXT},.7)`;
       ctx.fillText(`${BPM} bpm`, 16, h - 12);
       ctx.textAlign = "right";
-      ctx.fillStyle = `rgba(${ACCENT},.85)`;
+      ctx.fillStyle = `rgba(${SOFT},.9)`;
       ctx.fillText(`vol ${"▮".repeat(Math.round(volume * 8)).padEnd(9, "▯")}`, w - 16, h - 12);
       ctx.textAlign = "left";
     });
@@ -606,7 +723,6 @@
       const px = p.inside ? p.x : w / 2 + Math.cos(t / 1500) * w * 0.3;
       const py = p.inside ? p.y : (h - 30) / 2 + Math.sin(t / 1100) * (h - 30) * 0.3;
 
-      // forward pass: input = cursor proximity to each node in the whole net
       nodes.forEach((layer, l) => layer.forEach((n, i) => {
         const prox = Math.exp(-Math.pow(Math.hypot(n.x - px, n.y - py) / 70, 2));
         let target = prox;
@@ -618,40 +734,39 @@
         n.a = lerp(n.a, clamp(target, 0, 1), 0.12);
       }));
 
-      // edges, with pulses travelling along the strongly active ones
       for (let l = 0; l < nodes.length - 1; l++) {
         nodes[l].forEach((a, i) => nodes[l + 1].forEach((b, j) => {
           const wgt = weights[l][i][j];
           const strength = a.a * Math.abs(wgt);
           ctx.strokeStyle = wgt > 0
             ? `rgba(${ACCENT},${0.06 + strength * 0.7})`
-            : `rgba(236,235,231,${0.05 + strength * 0.35})`;
+            : `rgba(${TEXT},${0.05 + strength * 0.35})`;
           ctx.lineWidth = 0.6 + strength * 2;
           ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
           if (strength > 0.25) {
             const k = ((t / 900) + i * 0.13 + j * 0.29) % 1;
-            ctx.fillStyle = `rgba(255,210,170,${strength})`;
+            ctx.fillStyle = `rgba(216,180,254,${strength})`;
             ctx.beginPath(); ctx.arc(lerp(a.x, b.x, k), lerp(a.y, b.y, k), 1.8, 0, 6.28); ctx.fill();
           }
         }));
       }
       nodes.forEach((layer, l) => layer.forEach((n, i) => {
-        ctx.fillStyle = "#131317";
+        ctx.fillStyle = "#17151f";
         ctx.strokeStyle = `rgba(${ACCENT},${0.35 + n.a * 0.65})`;
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(n.x, n.y, 7, 0, 6.28); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = `rgba(${ACCENT},${n.a})`;
+        ctx.fillStyle = `rgba(${SOFT},${n.a})`;
         ctx.beginPath(); ctx.arc(n.x, n.y, 5, 0, 6.28); ctx.fill();
         if (l === layers.length - 1) {
-          ctx.font = "500 11px JetBrains Mono, monospace";
-          ctx.fillStyle = `rgba(236,235,231,${0.4 + n.a * 0.6})`;
+          ctx.font = "500 11px Geist Mono, monospace";
+          ctx.fillStyle = `rgba(${TEXT},${0.4 + n.a * 0.6})`;
           ctx.textAlign = "right";
           ctx.fillText(`${labels[i]} ${(n.a * 100).toFixed(0).padStart(2, " ")}%`, n.x - 14, n.y + 4);
           ctx.textAlign = "left";
         }
       }));
-      ctx.font = "500 12px JetBrains Mono, monospace";
-      ctx.fillStyle = "rgba(236,235,231,.7)";
+      ctx.font = "500 12px Geist Mono, monospace";
+      ctx.fillStyle = `rgba(${TEXT},.7)`;
       ctx.fillText("input ← cursor", 16, h - 12);
     });
   }
@@ -666,7 +781,7 @@
         for (let i = 0; i < a.length; i++)
           for (let j = 0; j < a.length - i - 1; j++) {
             if (a[j] > a[j + 1]) [a[j], a[j + 1]] = [a[j + 1], a[j]];
-            f.push({ a: a.slice(), c: [j, j + 1], done: a.length - i });
+            f.push({ a: a.slice(), c: [j, j + 1] });
           }
         return f;
       },
@@ -689,10 +804,10 @@
           let m = i;
           for (let j = i + 1; j < a.length; j++) {
             if (a[j] < a[m]) m = j;
-            f.push({ a: a.slice(), c: [j, m], sorted: i });
+            f.push({ a: a.slice(), c: [j, m] });
           }
           [a[i], a[m]] = [a[m], a[i]];
-          f.push({ a: a.slice(), c: [i], sorted: i + 1 });
+          f.push({ a: a.slice(), c: [i] });
         }
         return f;
       },
@@ -712,7 +827,7 @@
     card.addEventListener("click", () => { algoIndex = (algoIndex + 1) % names.length; shuffle(); });
 
     let auto = 0;
-    loopWhileVisible(canvas, (t) => {
+    loopWhileVisible(canvas, () => {
       const { ctx, w, h } = s;
       ctx.clearRect(0, 0, w, h);
       let target;
@@ -733,25 +848,29 @@
         const bh = (v / N) * (base - 20);
         const x = 16 + i * (bw + gap);
         const active = fr.c.includes(i);
-        ctx.fillStyle = active ? `rgb(${ACCENT})`
+        ctx.fillStyle = active ? `rgb(${SOFT})`
           : finished ? `rgba(${ACCENT},${0.25 + (v / N) * 0.6})`
-          : "rgba(236,235,231,.28)";
+          : `rgba(${TEXT},.25)`;
         ctx.beginPath(); ctx.roundRect(x, base - bh, bw, bh, 2); ctx.fill();
       });
 
-      // scrub bar
-      ctx.fillStyle = "rgba(236,235,231,.12)";
+      ctx.fillStyle = `rgba(${TEXT},.12)`;
       ctx.fillRect(16, base + 8, w - 32, 2);
       ctx.fillStyle = `rgb(${ACCENT})`;
       ctx.fillRect(16, base + 8, (w - 32) * (idx / (frames.length - 1)), 2);
 
-      ctx.font = "500 12px JetBrains Mono, monospace";
-      ctx.fillStyle = "rgba(236,235,231,.7)";
+      ctx.font = "500 12px Geist Mono, monospace";
+      ctx.fillStyle = `rgba(${TEXT},.7)`;
       ctx.fillText(names[algoIndex], 16, h - 10);
       ctx.textAlign = "right";
-      ctx.fillStyle = `rgba(${ACCENT},.85)`;
+      ctx.fillStyle = `rgba(${SOFT},.9)`;
       ctx.fillText(finished ? "sorted ✓" : `step ${idx} / ${frames.length - 1}`, w - 16, h - 10);
       ctx.textAlign = "left";
     });
   }
+
+  window.Site = {
+    finePointer, reducedMotion, ACCENT, SOFT, TEXT, mouse, lerp, clamp,
+    setupCanvas, loopWhileVisible, trackLocalPointer, bindTilt, bindMagnetic, observeFade, scramble,
+  };
 })();
