@@ -1,12 +1,11 @@
 /* Project cards + the interactive repository explorer.
-   Repo structure, commits and READMEs come from the snapshot in data/projects.js;
+   Repo structure and READMEs come from the snapshot in data/projects.js;
    file contents are fetched live from raw.githubusercontent.com when opened. */
 (() => {
   "use strict";
   const S = window.Site, DATA = window.PROJECT_DATA;
   if (!S || !DATA) return;
   const { lerp, clamp, setupCanvas, loopWhileVisible, trackLocalPointer, ACCENT, SOFT, TEXT } = S;
-  const ME = "Mitansh1309";
 
   /* ------------------------------------------------------------
      curated content (from the resume)
@@ -211,7 +210,7 @@
       for (const m of nodes) { m.x = cx + m.n.ax * sx; m.y = cy + m.n.ay * sy; }
     });
     const p = trackLocalPointer(canvas.closest(".project-card"));
-    const label = `${d._files.length} files · ${d.commits.length} commits`;
+    const label = `${d._files.length} files · ${d._dirs} folders`;
     loopWhileVisible(canvas, (t) => {
       const { ctx, w, h } = s;
       const cr = canvas.getBoundingClientRect(), pr = canvas.closest(".project-card").getBoundingClientRect();
@@ -790,123 +789,7 @@
   }
 
   /* ------------------------------------------------------------
-     view 3: history (commit timeline you can scrub)
-  ------------------------------------------------------------ */
-  function historyView(host, d) {
-    const commits = d.commits.map(([sha, author, date, msg]) => ({ sha, author, t: Date.parse(date), date, msg })).sort((a, b) => a.t - b.t);
-    const counts = new Map();
-    commits.forEach((c) => counts.set(c.author, (counts.get(c.author) || 0) + 1));
-    const authors = [...counts.entries()].sort((a, b) => (b[0] === ME) - (a[0] === ME) || b[1] - a[1]).map(([a]) => a);
-    const ROW = 30, TOP = 34, HIST = 70, L = 132;
-    host.innerHTML = `
-      <div class="history-stage"><canvas class="history-canvas" style="height:${TOP + authors.length * ROW + HIST + 30}px" aria-label="Commit timeline"></canvas></div>
-      <div class="history-foot">
-        <h4>Latest commits</h4>
-        <ol class="commit-list">${commits.slice(-8).reverse().map((c) => `
-          <li><a href="${repoUrl(d)}/commit/${c.sha}" target="_blank" rel="noopener"><code>${c.sha}</code></a>
-            <span class="msg">${esc(c.msg)}</span>
-            <span class="who${c.author === ME ? " me" : ""}">${esc(c.author)} · ${fmtDate(c.date)}</span></li>`).join("")}
-        </ol>
-      </div>`;
-    const canvas = host.querySelector("canvas");
-    const stage = host.querySelector(".history-stage");
-    const tip = makeTip(stage);
-    const p = trackLocalPointer(canvas);
-    let t0 = commits[0].t, t1 = commits[commits.length - 1].t;
-    const pad = Math.max((t1 - t0) * 0.03, 3600e3 * 6);
-    t0 -= pad; t1 += pad;
-    // stable vertical jitter so same-day commits don't stack on one dot
-    const jitter = (sha) => ((parseInt(sha.slice(0, 4), 16) % 15) - 7) * 0.9;
-    const s = setupCanvas(canvas);
-    const DAY = 864e5;
-    const perDay = new Map();
-    commits.forEach((c) => { const k = Math.floor(c.t / DAY); perDay.set(k, (perDay.get(k) || 0) + 1); });
-    const maxBin = Math.max(1, ...perDay.values());
-    const start = performance.now();
-    let hover = null;
-    canvas.addEventListener("click", () => { if (hover) window.open(`${repoUrl(d)}/commit/${hover.sha}`, "_blank", "noopener"); });
-
-    loopWhileVisible(canvas, (now) => {
-      const { ctx, w, h } = s;
-      const X = (t) => L + ((t - t0) / (t1 - t0)) * (w - L - 18);
-      const replay = S.reducedMotion ? 1 : clamp((now - start) / 1600, 0, 1);
-      const shownUntil = t0 + (t1 - t0) * (1 - Math.pow(1 - replay, 3));
-      ctx.clearRect(0, 0, w, h);
-
-      // lanes
-      ctx.font = "500 12px Geist Mono, monospace";
-      ctx.textBaseline = "middle";
-      authors.forEach((a, i) => {
-        const y = TOP + i * ROW + ROW / 2;
-        ctx.fillStyle = a === ME ? `rgb(${SOFT})` : `rgba(${TEXT},.75)`;
-        const name = a.length > 13 ? a.slice(0, 12) + "…" : a;
-        ctx.fillText(name, 0, y);
-        ctx.fillStyle = `rgba(${TEXT},.4)`;
-        ctx.textAlign = "right";
-        ctx.fillText(counts.get(a), L - 12, y);
-        ctx.textAlign = "left";
-        ctx.strokeStyle = `rgba(${TEXT},.07)`;
-        ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(w - 10, y); ctx.stroke();
-      });
-
-      // daily histogram
-      const day = DAY;
-      const bins = new Map();
-      commits.forEach((c) => { if (c.t <= shownUntil) { const k = Math.floor(c.t / day); bins.set(k, (bins.get(k) || 0) + 1); } });
-      const base = TOP + authors.length * ROW + HIST + 6;
-      const bw = Math.max(2, (X(t0 + day) - X(t0)) * 0.7);
-      bins.forEach((n, k) => {
-        const x = X(k * day + day / 2), bh = (n / maxBin) * (HIST - 14);
-        ctx.fillStyle = `rgba(${ACCENT},.55)`;
-        ctx.beginPath(); ctx.roundRect(x - bw / 2, base - bh, bw, bh, 2); ctx.fill();
-      });
-      ctx.fillStyle = `rgba(${TEXT},.45)`;
-      ctx.fillText("per day", 0, base - 10);
-      ctx.fillText(fmtDate(commits[0].date), L, base + 16);
-      ctx.textAlign = "right";
-      ctx.fillText(fmtDate(commits[commits.length - 1].date), w - 10, base + 16);
-      ctx.textAlign = "left";
-
-      // commits
-      hover = null;
-      let best = 12;
-      const dots = [];
-      for (const c of commits) {
-        if (c.t > shownUntil) break;
-        const x = X(c.t), y = TOP + authors.indexOf(c.author) * ROW + ROW / 2 + jitter(c.sha);
-        dots.push([c, x, y]);
-        if (p.inside) { const dd = Math.hypot(x - p.x, y - p.y); if (dd < best) { best = dd; hover = c; } }
-      }
-      for (const [c, x, y] of dots) {
-        const mine = c.author === ME;
-        ctx.fillStyle = c === hover ? "#fff" : mine ? `rgba(${SOFT},.95)` : `rgba(${TEXT},.42)`;
-        ctx.beginPath(); ctx.arc(x, y, c === hover ? 5.5 : mine ? 3.6 : 3, 0, 6.28); ctx.fill();
-      }
-
-      // scrubber
-      if (p.inside && p.x > L) {
-        const t = t0 + ((p.x - L) / (w - L - 18)) * (t1 - t0);
-        const upto = commits.filter((c) => c.t <= t).length;
-        ctx.strokeStyle = `rgba(${SOFT},.5)`;
-        ctx.setLineDash([3, 4]);
-        ctx.beginPath(); ctx.moveTo(p.x, TOP - 6); ctx.lineTo(p.x, base); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = `rgb(${SOFT})`;
-        ctx.textAlign = p.x > w - 170 ? "right" : "left";
-        ctx.fillText(`${fmtDate(new Date(clamp(t, commits[0].t, commits[commits.length - 1].t)).toISOString())} · ${upto} commits`, p.x + (ctx.textAlign === "right" ? -8 : 8), TOP - 16);
-        ctx.textAlign = "left";
-      }
-      ctx.textBaseline = "alphabetic";
-
-      if (hover) {
-        const x = X(hover.t), y = TOP + authors.indexOf(hover.author) * ROW + ROW / 2;
-        tip.show(`<b>${esc(hover.msg)}</b><span>${hover.sha} · ${esc(hover.author)} · ${fmtDate(hover.date)}</span>`, x, y);
-      } else tip.hide();
-    });
-  }
-
-  /* ------------------------------------------------------------
-     view 4: README
+     view 3: README
   ------------------------------------------------------------ */
   function readmeView(host, d) {
     host.innerHTML = `<article class="md readme">${markdown(d.readme, { d, base: "" })}</article>`;
@@ -923,20 +806,11 @@
       <div class="legend">${entries.map(([l, b], i) => `<span><i style="background:rgb(${colors[i % colors.length]})"></i>${esc(l)} <b>${((b / total) * 100).toFixed(1)}%</b></span>`).join("")}</div>`;
   }
 
-  function contributors(d) {
-    const list = d.contributors.length ? d.contributors : [[ME, d.commits.length]];
-    const max = Math.max(...list.map(([, n]) => n));
-    return `<ul class="contrib">${list.map(([login, n]) => `
-      <li class="${login === ME ? "me" : ""}"><a href="https://github.com/${esc(login)}" target="_blank" rel="noopener">${esc(login)}</a>
-        <span class="bar"><i style="width:${(n / max) * 100}%"></i></span><b>${n}</b></li>`).join("")}</ul>`;
-  }
-
-  const VIEWS = ["map", "files", "history", "readme"];
+  const VIEWS = ["map", "files", "readme"];
   function renderExplorer(root, key, initialView = "map") {
     const pr = PROJECTS.find((x) => x.key === key);
     const d = DATA[key];
     buildTree(d);
-    const mine = d.commits.filter((c) => c[1] === ME).length;
     root.innerHTML = `
       <div class="card explorer-card">
         <div class="ex-head blur-fade">
@@ -950,7 +824,6 @@
         <p class="ex-desc blur-fade" style="--d:.04s">${esc(pr.desc)}</p>
         <div class="ex-stats blur-fade" style="--d:.08s">
           ${pr.stats.map((st) => `<div class="metric"><b data-count="${st.n}" data-decimals="${st.dec || 0}" data-suffix="${st.suf || ""}">0</b><span>${esc(st.label)}</span></div>`).join("")}
-          <div class="metric"><b data-count="${d.commits.length}">0</b><span>commits${mine && mine !== d.commits.length ? `, ${mine} mine` : ""}</span></div>
           <div class="metric"><b data-count="${d._files.length}">0</b><span>files in ${d._dirs} folders</span></div>
         </div>
         <div class="ex-grid blur-fade" style="--d:.12s">
@@ -961,18 +834,15 @@
           <div>
             <h4>Languages</h4>
             ${languageBar(d)}
-            <h4 style="margin-top:18px">Contributors</h4>
-            ${contributors(d)}
           </div>
         </div>
         <div class="seg blur-fade" role="tablist" style="--d:.16s">
           <button role="tab" type="button" data-view="map" aria-selected="true">Map</button>
           <button role="tab" type="button" data-view="files" aria-selected="false">Files</button>
-          <button role="tab" type="button" data-view="history" aria-selected="false">History</button>
           <button role="tab" type="button" data-view="readme" aria-selected="false">README</button>
         </div>
         <div class="ex-view" role="tabpanel"></div>
-        <p class="note ex-note">Repo structure and history as of ${fmtDate("2026-12-20")}; file contents load live from GitHub.</p>
+        <p class="note ex-note">Repo structure as of ${fmtDate("2026-12-20")}; file contents load live from GitHub.</p>
       </div>`;
     const view = root.querySelector(".ex-view");
     const tabs = [...root.querySelectorAll(".seg button")];
@@ -983,7 +853,6 @@
       view.innerHTML = "";
       if (name === "map") mapView(view, d, (path) => show("files", path));
       else if (name === "files") filesView(view, d, arg);
-      else if (name === "history") historyView(view, d);
       else readmeView(view, d);
     };
     tabs.forEach((b) => b.addEventListener("click", () => show(b.dataset.view)));
@@ -1010,7 +879,7 @@
     };
     renderCards(container, mode, select);
     if (mode === "select") {
-      // #key or #key/view, e.g. #traffic/history
+      // #key or #key/view, e.g. #traffic/files
       const parseHash = () => { const [k, v] = decodeURIComponent(location.hash.slice(1)).split("/"); return { k, v }; };
       const { k: fromHash, v: view } = parseHash();
       const known = PROJECTS.some((p) => p.key === fromHash);

@@ -641,16 +641,6 @@ a.resume-trigger:hover .arrow-hint { opacity: 1; translate: 0 0; }
 .legend i.dir-dot { background: transparent; border: 1.5px solid rgba(244, 243, 250, .7); }
 .legend b { color: var(--foreground); font-weight: 500; }
 
-.contrib { list-style: none; display: grid; gap: 8px; font-size: 13px; }
-.contrib li { display: grid; grid-template-columns: 110px 1fr 34px; align-items: center; gap: 10px; color: var(--muted-foreground); }
-.contrib a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.contrib a:hover { color: var(--foreground); }
-.contrib .bar { height: 6px; border-radius: 99px; background: var(--muted); overflow: hidden; }
-.contrib .bar i { display: block; height: 100%; background: rgba(244, 243, 250, .35); border-radius: inherit; }
-.contrib b { text-align: right; font-weight: 500; color: var(--foreground); font-variant-numeric: tabular-nums; }
-.contrib li.me a { color: var(--primary-soft); font-weight: 600; }
-.contrib li.me .bar i { background: var(--primary); }
-
 /* segmented control (shadcn tabs) */
 .seg {
   display: inline-flex;
@@ -690,7 +680,7 @@ a.resume-trigger:hover .arrow-hint { opacity: 1; translate: 0 0; }
 .search input { all: unset; flex: 1; color: var(--foreground); font-size: 14px; }
 .search input::placeholder { color: var(--muted-foreground); }
 .map-hint { flex: 1; }
-.map-stage, .history-stage { position: relative; }
+.map-stage { position: relative; }
 .map-canvas {
   display: block;
   width: 100%;
@@ -820,17 +810,6 @@ a.resume-trigger:hover .arrow-hint { opacity: 1; translate: 0 0; }
 .notebook .nb-cell + .nb-cell { margin-top: 16px; }
 .nb-in { display: block; font: 11px var(--mono); color: var(--primary-soft); margin-bottom: 4px; }
 
-/* history */
-.history-canvas { display: block; width: 100%; }
-.history-foot { margin-top: 22px; }
-.commit-list { list-style: none; display: grid; gap: 2px; font-size: 13px; }
-.commit-list li { display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; align-items: baseline; padding: 7px 10px; border-radius: 8px; }
-.commit-list li:hover { background: var(--muted); }
-.commit-list code { font: 12px var(--mono); color: var(--primary-soft); }
-.commit-list .msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--foreground); }
-.commit-list .who { color: var(--muted-foreground); font-size: 12px; white-space: nowrap; }
-.commit-list .who.me { color: var(--primary-soft); }
-
 @media (max-width: 860px) {
   .ex-grid { grid-template-columns: 1fr; }
   .files { grid-template-columns: 1fr; grid-template-rows: 200px 1fr; height: 720px; }
@@ -840,8 +819,6 @@ a.resume-trigger:hover .arrow-hint { opacity: 1; translate: 0 0; }
   .explorer-card { padding: 18px; }
   .map-canvas { height: 420px; }
   .map-hint { display: none; }
-  .commit-list li { grid-template-columns: 62px 1fr; }
-  .commit-list .who { grid-column: 2; }
 }
 
 /* the dock has 8 icons: make it fit narrow phones */
