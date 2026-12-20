@@ -540,6 +540,26 @@ a.resume-trigger:hover .arrow-hint { opacity: 1; translate: 0 0; }
   transition: scale .2s, background .2s;
 }
 .bullets li:hover::before { scale: 1.5; background: var(--primary-soft); }
+/* link to the live site an internship's work is published on */
+.live-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 8px 14px;
+  border: 1px solid rgba(var(--primary-rgb), .35);
+  border-radius: 999px;
+  background: rgba(var(--primary-rgb), .08);
+  font-size: 13px;
+  color: var(--muted-foreground);
+  position: relative;
+  z-index: 3;
+}
+.live-link b { color: var(--foreground); font-weight: 600; }
+.live-link .icon { width: 14px; height: 14px; color: var(--primary-soft); transition: translate .2s; }
+.live-link:hover { border-color: var(--primary); background: rgba(var(--primary-rgb), .16); }
+.live-link:hover .icon { translate: 2px -2px; }
+.row-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; }
 .job-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
 .metric { padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); }
 .metric b { display: block; font-size: 24px; letter-spacing: -0.03em; color: var(--primary-soft); line-height: 1.2; }
