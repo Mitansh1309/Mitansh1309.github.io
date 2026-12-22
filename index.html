@@ -1,216 +1,68 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mitansh Shringi · CS @ IIIT Bangalore</title>
-  <meta name="description" content="Mitansh Shringi: Computer Science undergrad at IIIT Bangalore working on backend systems and applied AI." />
-  <meta name="theme-color" content="#0c0a12" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
-  <script>document.documentElement.classList.add("js")</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mitansh Shringi, AI/ML engineer</title>
+<meta name="description" content="Mitansh Shringi is an AI/ML engineer studying at IIIT Bangalore. LLM pipelines, tools for AI agents, machine learning, and the backends that run them.">
+<meta name="theme-color" content="#07030F">
+<link rel="canonical" href="https://mitansh1309.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mitansh Shringi, AI/ML engineer">
+<meta property="og:description" content="Mitansh Shringi is an AI/ML engineer studying at IIIT Bangalore. LLM pipelines, tools for AI agents, machine learning, and the backends that run them.">
+<meta property="og:image" content="https://mitansh1309.github.io/assets/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/flaviotte.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script defer blocking="render" src="data/projects.js"></script>
+<script defer blocking="render" src="script.js"></script>
+<script defer blocking="render" src="city.js"></script>
+<script defer blocking="render" src="forms.js"></script>
+<script defer blocking="render" src="cloud.js"></script>
+<script defer blocking="render" src="home.js"></script>
+<noscript><style>.more,.find,.dirs,.quiet,.ctl,.deck,.toy canvas,.race,.seg,.ask,button.btn,.rail,#cloud,#city{display:none}.giant{position:static;opacity:1;padding-top:96px}.scene,.scene>.in{min-height:0}</style></noscript>
 </head>
-<body>
-  <!-- custom cursor -->
-  <div class="cursor-dot" aria-hidden="true"></div>
-  <div class="cursor-ring" aria-hidden="true"><span class="cursor-label"></span></div>
-  <div class="page-glow" aria-hidden="true"></div>
-  <div class="top-grid" aria-hidden="true"><canvas class="flicker" data-square="3" data-gap="5" data-opacity="0.28"></canvas></div>
+<body data-page="index">
+<a class="skip" href="#main">Skip to the content</a>
+<canvas id="city" aria-hidden="true"></canvas>
+<p class="giant lit" style="--w:3.883" aria-hidden="true">MITANSH</p>
+<canvas id="cloud" aria-hidden="true"></canvas>
+<header class="top"><nav class="in" aria-label="Pages"><a class="me" href="index.html" aria-current="page">Mitansh Shringi</a><a href="experience.html">Experience</a><a href="projects.html">Projects</a><a href="education.html">Education</a><a href="interests.html">Interests</a><a class="cv" href="Mitansh_Shringi_Resume.pdf">Resume</a></nav></header>
+<main id="main">
+<div class="film" id="story">
+<section class="scene hero" id="hello" data-form="microbe" data-at="right" data-hint="Each dot is one of the 20,000 target microbes" data-word="MITANSH" data-wide="3.883"><div class="in">
+<div class="l"><h1>I'm Mitansh, an <em>AI/ML engineer</em>.</h1>
+<p class="lead">I study Computer Science and Engineering at IIIT Bangalore. My work sits where backend engineering meets applied AI.</p>
+<div class="act"><a class="btn" href="projects.html"><span>See the projects</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a><a class="btn alt" href="mailto:mitansh.shringi@gmail.com"><span>Email me</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></a></div></div>
 
-  <header class="tabs-bar">
-    <nav class="tabs" aria-label="Pages">
-        <a class="tab" href="index.html" aria-current="page">Home</a>
-        <a class="tab" href="experience.html">Experience</a>
-        <a class="tab" href="projects.html">Projects</a>
-        <a class="tab" href="interests.html">Interests</a>
-    </nav>
-  </header>
-
-  <main>
-    <section class="hero-wrap" id="hero">
-      <canvas id="hero-canvas" aria-hidden="true"></canvas>
-      <div class="container">
-        <div class="page" style="padding-bottom:0">
-          <div class="hero">
-            <div class="hero-text">
-              <h1 class="hero-name blur-fade" aria-label="Hi, I'm Mitansh"><span data-split>Hi, I'm Mitansh</span></h1>
-              <p class="hero-sub blur-fade" style="--d:0.04s">
-                Computer science undergrad at IIIT Bangalore building <em>backend systems</em> and <em>applied AI</em>,
-                from LLM pipelines and agent tooling to machine learning models.
-              </p>
-              <div class="hero-cta blur-fade" style="--d:0.08s">
-                <a class="btn btn-primary magnetic" href="projects.html" data-cursor="Explore">Explore my projects <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
-                <a class="btn btn-outline magnetic" href="Mitansh_Shringi_Resume.pdf" target="_blank" rel="noopener" data-cursor="PDF"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> Resume</a>
-              </div>
-            </div>
-            <figure class="avatar blur-fade" style="--d:0.04s" data-cursor="Click">
-              <div class="photo-wrap">
-                <div class="photo-crop"><img src="mitansh.jpg" alt="Portrait of Mitansh Shringi" width="880" height="1100" data-crop="185 30 520 520" /></div>
-              </div>
-              <figcaption class="status-pill"><span class="status-dot"></span>IIIT Bangalore</figcaption>
-            </figure>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <div class="container">
-      <div class="page" style="padding-top:56px">
-        <section class="section" id="about">
-          <h2 class="blur-fade scramble" style="--d:0.12s">About</h2>
-          <div class="prose blur-fade" style="--d:0.16s">
-            <p>I'm a Computer Science Engineering undergraduate at <strong>IIIT Bangalore</strong>, born and raised in <strong>Hyderabad</strong>.</p>
-            <p>My work sits where backend engineering meets <strong>applied AI</strong>. At MapmyGenome I built a Java and Spring Boot
-              pipeline that ranks research literature and writes articles with LLMs. I've also led a team building an MCP server
-              for AI agents, and built time-series forecasting models.</p>
-            <p>I'm most interested in <strong>machine learning</strong> and <strong>algorithms</strong>: solutions that are correct,
-              efficient and built to scale. Off the keyboard I follow <strong>Formula 1</strong>, listen to a lot of
-              <strong>hip hop</strong> and produce music as <em>V1dar</em>.</p>
-          </div>
-        </section>
-
-        <section class="section" id="work">
-          <div class="section-head blur-fade" style="--d:0.20s">
-            <h2 class="scramble">Work Experience</h2>
-            <a class="more-link" href="experience.html">Full experience <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
-          </div>
-          <div class="resume-list blur-fade" style="--d:0.24s">
-            <div class="resume-row" data-accordion>
-              <button class="resume-trigger" aria-expanded="false" data-cursor="Open">
-                <span class="resume-main">
-                  <span class="logo">MG</span>
-                  <span>
-                    <span class="resume-title">MapmyGenome India Limited <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
-                    <span class="resume-sub">Intern, Software Development (Backend &amp; AI)</span>
-                  </span>
-                </span>
-                <span class="resume-date">May 2026 - Jul 2026</span>
-              </button>
-              <div class="resume-body"><div>
-                Built a production Java/Spring Boot AI pipeline that ranks NCBI research articles and generates formatted
-                HTML articles with the Gemini API and Gemma models: 5,000 of 20,000 target microbes processed so far.
-                Rewrote ingestion with SAX parsing, cutting extraction from about 5 minutes to 45 seconds per microbe.
-                <span class="row-links">
-                  <a class="more-link" href="https://learn.mapmygenome.ai/" target="_blank" rel="noopener">See the articles on learn.mapmygenome.ai <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
-                  <a class="more-link" href="experience.html">Read more <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
-                </span>
-              </div></div>
-            </div>
-          </div>
-        </section>
-
-        <section class="section" id="education">
-          <h2 class="blur-fade scramble" style="--d:0.28s">Education</h2>
-          <div class="resume-list">
-            <div class="resume-row blur-fade" style="--d:0.32s">
-              <a class="resume-trigger" href="https://www.iiitb.ac.in" target="_blank" rel="noopener">
-                <span class="resume-main">
-                  <span class="logo">IIIT</span>
-                  <span>
-                    <span class="resume-title">IIIT Bangalore <svg class="icon arrow-hint" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span>
-                    <span class="resume-sub">B.Tech, Computer Science and Engineering</span>
-                  </span>
-                </span>
-                <span class="resume-date">2024 - 2028</span>
-              </a>
-            </div>
-            <div class="resume-row blur-fade" style="--d:0.36s">
-              <div class="resume-trigger">
-                <span class="resume-main">
-                  <span class="logo">NPS</span>
-                  <span>
-                    <span class="resume-title">Naveen Public School, Delhi</span>
-                    <span class="resume-sub">CBSE Class 12</span>
-                  </span>
-                </span>
-                <span class="resume-date">2023 - 2024</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section class="section" id="skills">
-          <h2 class="blur-fade scramble" style="--d:0.36s">Skills</h2>
-          <div class="badges" style="gap:8px">
-            <span class="skill blur-fade" style="--d:0.40s">Java</span>
-            <span class="skill blur-fade" style="--d:0.42s">Python</span>
-            <span class="skill blur-fade" style="--d:0.44s">C++</span>
-            <span class="skill blur-fade" style="--d:0.46s">SQL</span>
-            <span class="skill blur-fade" style="--d:0.48s">Spring Boot</span>
-            <span class="skill blur-fade" style="--d:0.50s">Spring Data JPA</span>
-            <span class="skill blur-fade" style="--d:0.52s">MySQL</span>
-            <span class="skill blur-fade" style="--d:0.54s">REST APIs</span>
-            <span class="skill blur-fade" style="--d:0.56s">LLMs (Gemini, Gemma)</span>
-            <span class="skill blur-fade" style="--d:0.58s">MCP</span>
-            <span class="skill blur-fade" style="--d:0.60s">Scikit-learn</span>
-            <span class="skill blur-fade" style="--d:0.62s">LightGBM</span>
-            <span class="skill blur-fade" style="--d:0.64s">Pandas</span>
-            <span class="skill blur-fade" style="--d:0.66s">Git</span>
-            <span class="skill blur-fade" style="--d:0.68s">GitHub Actions</span>
-            <span class="skill blur-fade" style="--d:0.70s">Pytest</span>
-          </div>
-        </section>
-
-        <section class="section" id="projects">
-          <div class="pill-head blur-fade" style="--d:0.44s">
-            <div class="pill-line"><span class="pill">My Projects</span></div>
-            <h2>Check out my latest work</h2>
-            <p>From an MCP server for AI agents to freeway traffic forecasting. Open any of them to explore the repo itself:
-              its file map, code and README.</p>
-          </div>
-          <div class="project-grid three" data-project-cards="link"></div>
-        </section>
-
-        <section class="section" id="interests">
-          <div class="section-head blur-fade" style="--d:0.48s">
-            <h2 class="scramble">Interests</h2>
-            <a class="more-link" href="interests.html">Play with them <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
-          </div>
-          <p class="prose blur-fade" style="--d:0.52s">Formula 1, hip hop, AI/ML and algorithms, each one turned into a small interactive toy
-            on the <a class="contact-mail" href="interests.html">interests</a> page.</p>
-        </section>
-
-        <section class="section" id="contact">
-          <div class="contact blur-fade" style="--d:0.56s">
-            <span class="pill">Contact</span>
-            <div class="contact-grid" aria-hidden="true"><canvas class="flicker" data-square="2" data-gap="2" data-opacity="0.35"></canvas></div>
-            <div class="contact-inner">
-              <h2 class="scramble">Get in Touch</h2>
-              <p>Got an idea, an opportunity, or a good F1 take? Email me and I'll get back to you.</p>
-              <a class="contact-mail magnetic" data-pull="0.18" href="mailto:mitansh.shringi@gmail.com" data-cursor="Email">mitansh.shringi@gmail.com</a>
-              <div class="contact-links">
-                <a class="btn btn-outline magnetic" href="https://github.com/Mitansh1309" target="_blank" rel="noopener" data-cursor="↗"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg> GitHub</a>
-                <a class="btn btn-outline magnetic" href="https://linkedin.com/in/mitansh-shringi" target="_blank" rel="noopener" data-cursor="↗"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg> LinkedIn</a>
-                <a class="btn btn-outline magnetic" href="Mitansh_Shringi_Resume.pdf" target="_blank" rel="noopener" data-cursor="PDF"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> Resume</a>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-    </div>
-  </main>
-
-  <footer class="footer">© 2026 Mitansh Shringi · Bangalore · Hyderabad</footer>
-
-  <div class="dock-wrap">
-    <nav class="dock" aria-label="Quick links">
-      <a class="dock-item" href="index.html" data-tip="Home" aria-label="Home" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></a>
-      <a class="dock-item" href="experience.html" data-tip="Experience" aria-label="Experience"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg></a>
-      <a class="dock-item" href="projects.html" data-tip="Projects" aria-label="Projects"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></a>
-      <a class="dock-item" href="interests.html" data-tip="Interests" aria-label="Interests"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg></a>
-      <span class="dock-sep" aria-hidden="true"></span>
-      <a class="dock-item" href="https://github.com/Mitansh1309" data-tip="GitHub" aria-label="GitHub" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
-      <a class="dock-item" href="https://linkedin.com/in/mitansh-shringi" data-tip="LinkedIn" aria-label="LinkedIn" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></a>
-      <a class="dock-item" href="mailto:mitansh.shringi@gmail.com" data-tip="Email" aria-label="Email"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></a>
-      <span class="dock-sep" aria-hidden="true"></span>
-      <a class="dock-item" href="Mitansh_Shringi_Resume.pdf" data-tip="Resume" aria-label="Resume" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></a>
-    </nav>
-  </div>
-
-  <script src="data/projects.js"></script>
-  <script src="script.js"></script>
-  <script src="projects.js"></script>
+</div></section>
+<section class="scene" id="who" data-form="robot" data-at="left"><div class="in">
+<h2 class="vh">Robotics, basketball, rap, and AI/ML</h2><p class="lead">There's more to me than code. Pick one.</p>
+<div class="pick" role="group" aria-label="Things I have done"><button type="button" data-who="robot" aria-pressed="false">Robotics,</button><button type="button" data-who="ball" aria-pressed="false">basketball,</button><button type="button" data-who="disc" aria-pressed="false">rap,</button><button type="button" data-who="net" aria-pressed="false">and AI/ML.</button></div>
+<p class="now" id="who-say" aria-live="polite">Secured 3rd place at the World Robot Olympiad (WRO) Regionals, advancing to the National Finals.</p>
+<div class="act"><a class="btn" href="interests.html"><span>What I'm into</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a><a class="btn alt" href="education.html"><span>What I study</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></div>
+</div></section>
+<section class="scene" id="work" data-form="helix" data-at="right"><div class="in">
+<h2>An AI pipeline for <em>20,000 microbes</em></h2>
+<p class="lead">At MapmyGenome I built a production Java/Spring Boot AI pipeline that ranks NCBI research articles and generates formatted HTML articles with the Gemini API and Gemma models.</p>
+<p>It has processed 5,000 of 20,000 target microbes so far, producing articles for the 800 with sufficient research.</p>
+<div class="act"><a class="btn" href="experience.html"><span>See how it works</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></div>
+</div></section>
+<section class="scene" id="made" data-form="hub" data-at="left"><div class="in">
+<h2>Three projects you can <em>play through</em></h2>
+<ul class="three"><li><button type="button" data-proj="yvi-mcp" aria-pressed="false"><b>YVI-MCP</b>An MCP server exposing 13 typed tools that let AI agents search, recommend and curate YouTube videos.</button></li><li><button type="button" data-proj="traffic" aria-pressed="false"><b>Traffic Flow Forecasting</b>Freeway traffic, 15 and 60 minutes ahead, across 100 sensors.</button></li><li><button type="button" data-proj="banking" aria-pressed="false"><b>Online Banking System</b>A Spring Boot backend exposing 15 RESTful API endpoints.</button></li></ul>
+<div class="act"><a class="btn" href="projects.html#yvi-mcp" id="made-go"><span>Play the YVI-MCP story</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8Z"/></svg></a></div>
+</div></section>
+<section class="scene" id="contact" data-form="at" data-at="right"><div class="in">
+<h2>Got an <em>opportunity</em>, an idea, or a good F1 take?</h2>
+<p class="lead">I'm looking for AI and ML internships that can grow into a full-time role, and I take on freelance work.</p>
+<div class="mail"><a href="mailto:mitansh.shringi@gmail.com">mitansh.shringi@gmail.com</a><button class="btn" type="button" data-copy="mitansh.shringi@gmail.com"><span>Copy email</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM4 16V4h12"/></svg></button><span class="vh" role="status"></span></div>
+<div class="icons"><a class="ico wide" href="https://github.com/Mitansh1309"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span>GitHub</span></a><a class="ico wide" href="https://www.linkedin.com/in/mitansh-shringi/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><path d="M2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg><span>LinkedIn</span></a><a class="ico wide" href="https://open.spotify.com/artist/3a8A1x7iIee5fMhNcIfYBk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M6.5 9.2c3.8-1.1 7.8-.7 11.2 1.2M7.2 12.6c3.2-.9 6.5-.5 9.3 1.1M8 15.8c2.5-.6 5-.3 7.2.9"/></svg><span>Spotify</span></a><a class="ico wide" href="Mitansh_Shringi_Resume.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span>Resume</span></a></div>
+</div></section>
+<nav class="rail" aria-label="On this page"><div class="in"><ol><li><a href="#hello"><span>Hello</span></a></li><li><a href="#who"><span>Who I am</span></a></li><li><a href="#work"><span>Experience</span></a></li><li><a href="#made"><span>Projects</span></a></li><li><a href="#contact"><span>Contact</span></a></li></ol><button class="quiet" type="button" data-pause>Pause<span> motion</span></button><button class="quiet" type="button" data-sound aria-pressed="false">Sound: off</button></div></nav>
+</div>
+</main>
+<footer class="foot"><div class="in"><a class="mail2" href="mailto:mitansh.shringi@gmail.com">mitansh.shringi@gmail.com</a><a class="ico" href="https://github.com/Mitansh1309" data-tip="GitHub" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a><a class="ico" href="https://www.linkedin.com/in/mitansh-shringi/" data-tip="LinkedIn" aria-label="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><path d="M2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg></a><a class="ico" href="https://open.spotify.com/artist/3a8A1x7iIee5fMhNcIfYBk" data-tip="Spotify" aria-label="Spotify"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M6.5 9.2c3.8-1.1 7.8-.7 11.2 1.2M7.2 12.6c3.2-.9 6.5-.5 9.3 1.1M8 15.8c2.5-.6 5-.3 7.2.9"/></svg></a><a class="ico wide" href="Mitansh_Shringi_Resume.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span>Resume</span></a></div></footer>
 </body>
 </html>
