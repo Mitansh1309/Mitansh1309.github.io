@@ -1,4 +1,4 @@
-/* Which page is showing, the typed intro and the parser race. */
+/* Which page is showing, the opening and the parser race. */
 const PLACES = { '': ['home', 'intro'], about: ['me', 'intro'], experience: ['exp', 'intro'], projects: ['proj', 'intro'] };
 const placeNow = () => PLACES[location.hash.slice(1)] || PLACES[''];
 
@@ -16,7 +16,7 @@ function siteData(name) {
 }
 
 class Core extends View {
-  state = { page: this.props.page, sel: 0, query: '', tick: 0, tab: this.props.tab, typing: false, n: 0, full: '', ghost: '', race: 'idle', hits: 0, ms: 0, target: '', opts: [], miss: false };
+  state = { page: this.props.page, sel: 0, query: '', tick: 0, tab: this.props.tab, ghost: '', race: 'idle', hits: 0, ms: 0, target: '', opts: [], miss: false };
 
   page = this.state.page;
 
@@ -28,14 +28,14 @@ class Core extends View {
 
   go(page, tab = 'intro', fromHistory = false) {
     if (!fromHistory) this.remember(page, tab);
-    if (page === this.page) { this.setState({ tab, typing: false }); return; }
+    if (page === this.page) { this.setState({ tab }); return; }
     const prev = this.page;
     cancelAnimationFrame(this.gr);
     for (const b of this.b || []) for (const p of b.p) { p.fx = p.x; p.fy = p.y; }
     this.prev = prev; this.page = page; this.from = { ...this.pres }; this.q = 0; this.opening = 0;
     if (page === 'exp') this.ta = null;
     if (page === 'proj') this.load(this.state.sel);
-    this.setState({ page, tab, typing: false, race: 'idle', ghost: prev });
+    this.setState({ page, tab, race: 'idle', ghost: prev });
     window.scrollTo(0, 0);
     requestAnimationFrame(() => this.rebuild());
   }
@@ -50,23 +50,20 @@ class Core extends View {
 
   setIntro = (el) => { this.intro = el; };
 
-  type() {
-    if (this.dead) return;
-    if (this.page !== 'home') return;
-    if (!this.intro) { this.tr = requestAnimationFrame(() => this.type()); return; }
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const full = this.intro.textContent.trim().slice(1, -1);
-    this.setState({ typing: true, n: 0, full });
-    let t0 = 0;
-    const step = (now) => {
-      if (this.dead || !this.state.typing) return;
-      t0 = t0 || now + 700;
-      const n = Math.min(full.length, Math.max(0, Math.floor((now - t0) / 26)));
-      if (n >= full.length) { this.setState({ typing: false }); return; }
-      if (n !== this.state.n) this.setState({ n });
-      this.tr = requestAnimationFrame(step);
-    };
-    this.tr = requestAnimationFrame(step);
+  /* First visit: the words of the intro drift in from all over and settle, while the dots gather into the chip.
+     The buttons and contact details follow. */
+  assemble() {
+    if (this.page !== 'home' || !this.intro || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const words = this.intro.textContent.split(' '), spread = (size) => (Math.random() - 0.5) * size;
+    this.intro.textContent = '';
+    words.forEach((word, i) => {
+      const span = document.createElement('span');
+      span.className = 'word';
+      span.textContent = word;
+      span.style.cssText = `--x: ${spread(innerWidth * 0.8)}px; --y: ${spread(innerHeight * 0.8)}px; --turn: ${spread(70)}deg; --wait: ${0.45 + Math.random() * 0.85}s`;
+      this.intro.append(...(i ? [' ', span] : [span]));
+    });
+    this.intro.closest('.out').classList.add('opening');
   }
 
   deal(prev) {

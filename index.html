@@ -21,16 +21,11 @@
   <template id="site">
     <div data-ref="setRoot" style="position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box; min-height: 100vh; background: #050507; color: #f4f5fb; font-family: 'Space Grotesk', 'Trebuchet MS', sans-serif">
       <canvas data-ref="setCv" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
-      <div data-if="homePage" class="out" aria-hidden="{{ homeGhost }}" style="position: {{ homePos }}; top: 0; left: 0; width: 100%; pointer-events: {{ homePE }}; box-sizing: border-box; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 72px 24px clamp(72px, calc((1081px - 100vw) * 999), 250px)">
-        <div class="home-top"><a class="resume" href="Mitansh_Shringi_Resume.pdf" target="_blank" rel="noopener"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 3h8l4.5 4.5V21H6zM14 3v4.5h4.5M9 13h6M9 17h6"></path></svg>Resume</a></div>
-        <main style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 40px; width: 100%; max-width: 1320px; text-align: center">
-          <h1 data-ref="setH" style="margin: 0; font-size: clamp(56px, 8.4vw, 136px); line-height: 1.05; font-weight: 600; letter-spacing: -0.035em; color: #f4f5fb; text-wrap: balance">I am Mitansh Shringi</h1>
-          <section aria-live="polite" style="width: 100%; max-width: 720px; min-height: 196px; display: grid; align-content: center">
-            <div data-if="introOn" style="position: relative">
-              <p data-ref="setIntro" style="margin: 0; font-size: clamp(18px, 1.55vw, 22px); line-height: 1.6; color: #dfe3f0; text-wrap: balance; opacity: {{ introOp }}"><span style="color: #a5f3fc">&lt;</span>I am a computer science engineer at IIIT Bangalore, specializing in AI and machine learning, with a focus on building reliable, real-⁠world applications.<span style="position: relative"><span class="cur" style="position: absolute; left: 1px; top: 0.12em"></span></span><span style="color: #a5f3fc; margin-left: 5px">&gt;</span></p>
-              <p data-if="typing" aria-hidden="true" style="position: absolute; inset: 0; margin: 0; font-size: clamp(18px, 1.55vw, 22px); line-height: 1.6; color: #dfe3f0; text-wrap: balance"><span style="color: #a5f3fc">&lt;</span>{{ shown }}<span style="position: relative"><span class="cur" style="position: absolute; left: 1px; top: 0.12em"></span><span style="position: absolute; left: 5px; top: 0; line-height: 1.25; color: #a5f3fc">&gt;</span></span><span style="color: transparent">{{ rest }}<span style="margin-left: 5px">&gt;</span></span></p>
-            </div>
-          </section>
+      <div data-if="homePage" class="out" aria-hidden="{{ homeGhost }}" style="position: {{ homePos }}; top: 0; left: 0; width: 100%; pointer-events: {{ homePE }}; box-sizing: border-box; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 36px 24px clamp(40px, calc((1081px - 100vw) * 999), 250px)">
+        <div class="home-top"><h1 class="name">Mitansh Shringi</h1><a class="resume" href="Mitansh_Shringi_Resume.pdf" target="_blank" rel="noopener"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 3h8l4.5 4.5V21H6zM14 3v4.5h4.5M9 13h6M9 17h6"></path></svg>Resume</a></div>
+        <main class="home-main">
+          <div data-ref="setHStage" class="home-stage" role="img" aria-label="A rotating microchip made of dots, with signals running along its wires and a cube floating above its core"></div>
+          <p data-ref="setIntro" class="intro">Hi, I am Mitansh Shringi, a computer science engineering student at IIIT Bangalore, specializing in AI and machine learning, with a focus on building reliable, real-⁠world applications.</p>
           <nav aria-label="Sections" class="home-nav">
             <button type="button" class="btn-comet-border" data-click="goAbout">About me</button>
             <button type="button" class="btn-comet-border" data-click="goExp">My experience</button>
@@ -215,6 +210,35 @@
                 <li style="--i: 7"><img src="icons/ipc.svg" alt="" width="46" height="46">Inter-process communication</li>
               </ul>
             </div>
+        </section>
+        <section class="pb education" aria-labelledby="edu-h">
+          <h2 id="edu-h" data-reveal>My education</h2>
+          <ol>
+            <li data-reveal class="now">
+              <span class="years">2024 to 2028</span>
+              <span class="node" aria-hidden="true"></span>
+              <div>
+                <h3>International Institute of Information Technology, Bangalore</h3>
+                <p>B.Tech in Computer Science and Engineering</p>
+              </div>
+            </li>
+            <li data-reveal>
+              <span class="years">2023 to 2024</span>
+              <span class="node" aria-hidden="true"></span>
+              <div>
+                <h3>Naveen Public School, Delhi</h3>
+                <p>Class 12, Central Board of Secondary Education</p>
+              </div>
+            </li>
+            <li data-reveal>
+              <span class="years">2009 to 2022</span>
+              <span class="node" aria-hidden="true"></span>
+              <div>
+                <h3>Oakridge International School, Hyderabad</h3>
+                <p>Newton Campus, Gachibowli</p>
+              </div>
+            </li>
+          </ol>
         </section>
       </div>
       <div data-if="projPage" class="wp" aria-hidden="{{ projGhost }}" style="position: {{ projPos }}; top: 0; left: 0; width: 100%; pointer-events: {{ projPE }}">

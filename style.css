@@ -458,26 +458,13 @@ input[type=range].time {
   opacity: calc((var(--m,1) - .3)*1.5);
 }
 
-@keyframes cur-blink {
-  50% {
-    opacity: 0;
-  }
-}
-
-.cur {
-  width: 2px;
-  height: 1.1em;
-  background: #a5f3fc;
-  animation: cur-blink 1.1s steps(1) infinite;
-}
-
 a:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn-comet-border::before,.card::before,.cur,.swap {
+  .btn-comet-border::before,.card::before,.swap {
     animation: none;
   }
 }
@@ -604,12 +591,21 @@ a.navl {
   max-width: 1280px;
   margin: 0 auto;
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home-top .name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #f4f5fb;
 }
 
 @media (max-width: 600px) {
   .out {
-    padding-top: 112px !important;
+    padding-top: 88px !important;
   }
 
   .top .resume {
@@ -695,13 +691,14 @@ a.navl {
   box-sizing: border-box;
   max-width: 1228px;
   margin: 0 auto;
-  padding: 48px 24px 112px;
+  padding: 48px 24px 72px;
   display: flex;
   flex-direction: column;
   gap: 52px;
 }
 
-.skills h2 {
+.skills h2,
+.education h2 {
   margin: 0;
   font-size: clamp(34px, 4vw, 54px);
   line-height: 1.05;
@@ -800,4 +797,195 @@ a.navl {
 .dot-cursor,
 .dot-cursor * {
   cursor: none !important;
+}
+
+/* Education: a line of dots joining one node per school. */
+.education {
+  box-sizing: border-box;
+  max-width: 1228px;
+  margin: 0 auto;
+  padding: 48px 24px 128px;
+}
+
+.education ol {
+  margin: 44px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.education li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 190px 28px minmax(0, 1fr);
+  gap: 0 32px;
+  padding-bottom: 60px;
+}
+
+.education li:last-child {
+  padding-bottom: 0;
+}
+
+.education .years {
+  padding-top: 3px;
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #a3a8ba;
+}
+
+.education .now .years {
+  color: #67e8f9;
+}
+
+.education .node {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  margin-top: 4px;
+  border: 2px dotted #d3d8f0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #d3d8f0 4px, transparent 5px);
+}
+
+.education .now .node {
+  border-color: #67e8f9;
+  background: radial-gradient(circle, #67e8f9 5px, transparent 6px);
+  box-shadow: 0 0 26px rgba(34, 211, 238, 0.5);
+}
+
+.education li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 40px;
+  bottom: 4px;
+  left: 235px;
+  width: 3px;
+  background: radial-gradient(circle, #6b7390 1.2px, transparent 1.6px) 0 0 / 3px 11px repeat-y;
+}
+
+.education h3 {
+  margin: 0;
+  font-size: clamp(22px, 2.3vw, 30px);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-wrap: balance;
+}
+
+.education p {
+  margin: 8px 0 0;
+  font-size: 18px;
+  line-height: 1.5;
+  color: #cfd4e4;
+}
+
+@media (max-width: 700px) {
+  .education li {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 0 18px;
+    padding-bottom: 44px;
+  }
+
+  .education .years {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 17px;
+    text-align: left;
+  }
+
+  .education .node {
+    grid-column: 1;
+    grid-row: 1;
+    margin-top: 0;
+  }
+
+  .education li > div {
+    grid-column: 2;
+    margin-top: 6px;
+  }
+
+  .education li:not(:last-child)::after {
+    top: 36px;
+    left: 13px;
+  }
+}
+
+/* Landing page: the dotted microchip, intro and links as one block. */
+.home-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 1320px;
+  text-align: center;
+}
+
+/* The chip is drawn here by js/dots.js. */
+.home-stage {
+  width: 100%;
+  height: clamp(240px, min(43vh, 82vw), 520px);
+}
+
+.intro {
+  margin: 20px 0 36px;
+  max-width: 720px;
+  font-size: clamp(19px, 1.6vw, 23px);
+  line-height: 1.6;
+  color: #dfe3f0;
+  text-wrap: balance;
+}
+
+.home-main .home-nav {
+  margin-bottom: 28px;
+}
+
+/* First visit: everything forms out of the static together (see assemble() in js/core.js). */
+.word {
+  display: inline-block;
+}
+
+.opening .word {
+  animation: gather 1.7s var(--wait) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.opening .home-nav > * {
+  animation: lift 0.9s 1.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.opening .home-nav > :nth-child(2) {
+  animation-delay: 1.82s;
+}
+
+.opening .home-nav > :nth-child(3) {
+  animation-delay: 1.94s;
+}
+
+.opening footer,
+.opening .home-top {
+  animation: lift 1s 2.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes gather {
+  from {
+    opacity: 0;
+    color: #67e8f9;
+    filter: blur(12px);
+    transform: translate(var(--x), var(--y)) rotate(var(--turn)) scale(1.6);
+  }
+
+  45% {
+    opacity: 1;
+    color: #67e8f9;
+  }
+}
+
+@keyframes lift {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
 }

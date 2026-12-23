@@ -1,4 +1,4 @@
-/* The dots: your name, the microbe, the project shapes and the neural network behind them. */
+/* The dots: the microchip, the microbe, the project shapes and the neural network behind them. */
 class Dots extends Core {
   q = 1;
 
@@ -20,11 +20,7 @@ class Dots extends Core {
 
   setCv = (el) => { this.cv = el; };
 
-  setH = (el) => {
-    this.h1 = el;
-    if (el && this.b) el.style.color = 'transparent';
-    if (this.ro && el) { this.ro.observe(el); this.mo.disconnect(); this.mo.observe(el, { childList: true, characterData: true, subtree: true }); }
-  };
+  setHStage = (el) => { this.hstage = el; };
 
   setHero = (el) => { this.hero = el; };
 
@@ -38,7 +34,7 @@ class Dots extends Core {
 
   start() {
     if (this.dead) return;
-    if (!this.root || !this.cv || !(this.h1 || this.stage || this.phero || this.mstage)) { this.raf = requestAnimationFrame(() => this.start()); return; }
+    if (!this.root || !this.cv || !(this.hstage || this.stage || this.phero || this.mstage)) { this.raf = requestAnimationFrame(() => this.start()); return; }
     this.mouse = { x: -9999, y: -9999 };
     this.mq = matchMedia('(prefers-reduced-motion: reduce)');
     this.mq.addEventListener('change', this.kick);
@@ -48,9 +44,7 @@ class Dots extends Core {
   });
     this.root.addEventListener('pointerleave', () => { this.mouse.x = this.mouse.y = -9999; });
     this.ro = new ResizeObserver(() => this.rebuild());
-    this.ro.observe(this.root); if (this.h1) this.ro.observe(this.h1);
-    this.mo = new MutationObserver(() => this.rebuild());
-    if (this.h1) this.mo.observe(this.h1, { childList: true, characterData: true, subtree: true });
+    this.ro.observe(this.root);
     this.rebuild();
     const cs = getComputedStyle(this.root);
     if (document.fonts) document.fonts.load('600 100px ' + cs.fontFamily).then(() => this.rebuild(), () => {});
@@ -58,7 +52,7 @@ class Dots extends Core {
 
   rebuild() {
     if (this.dead || !this.root || !this.cv) return;
-    const exp = this.page === 'exp' && this.hero, prj = this.page === 'proj' && this.phero, me = this.page === 'me' && this.mhero;
+    const exp = this.page === 'exp' && this.hero, prj = this.page === 'proj' && this.phero, me = this.page === 'me' && this.mhero, home = this.page === 'home' && this.hstage;
     const W = this.root.clientWidth, H = exp ? this.hero.offsetHeight : prj ? this.phero.offsetHeight : me ? this.mhero.offsetHeight : this.root.clientHeight;
     if (!W || !H) return;
     /* The canvas always covers the screen, and never shrinks while dots are flying, so nothing is cut off. */
@@ -69,9 +63,18 @@ class Dots extends Core {
     if (resized) { this.cv.width = cw; this.cv.height = ch; this.cv.style.height = tall + 'px'; }
     this.ctx = this.cv.getContext('2d');
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const m = this.h1 && this.page === 'home' ? this.sampleName() : null;
-    if (m) { this.build(m); this.h1.style.color = 'transparent'; }
-    if (!this.b && (exp || prj || me)) { this.seed(W < 700 ? 7000 : 12000); this.snap = true; }
+    if (!this.b && (home || exp || prj || me)) {
+      this.seed(W < 700 ? 7000 : 12000);
+      if (home && !this.mq.matches) this.openWithStatic(); else this.snap = true;
+    }
+    if (home) {
+      /* The block is centred, so the chip moves when the text under it wraps differently. */
+      const block = this.hstage.parentElement;
+      if (this.block !== block) { this.block = block; this.ro.observe(block); }
+      const rr = this.root.getBoundingClientRect(), r = this.hstage.getBoundingClientRect(), w = this.hstage.offsetWidth, h = this.hstage.offsetHeight;
+      this.hs = { x: r.left - rr.left + w / 2, y: r.top - rr.top + h / 2, s: Math.min(w / 2.6, h / 2) };
+      this.makeNet();
+    }
     if (prj) {
       const rr = this.root.getBoundingClientRect(), k = rr.width / this.root.offsetWidth || 1, lift = this.q < 1 ? 28 * (1 - this.pres.proj) : 0;
       this.ps = this.boxes.map((el) => { if (!el) return null; const r = el.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight; return { x: (r.left - rr.left) / k + w / 2, y: (r.top - rr.top) / k + h / 2 - lift, s: Math.min(w / 2.4, h / 1.75) }; });
@@ -87,31 +90,6 @@ class Dots extends Core {
     }
     if (resized && this.b && this.lt) this.draw(this.ctx, this.lt, false);
     this.kick();
-  }
-
-  sampleName() {
-    const h = this.h1, rr = this.root.getBoundingClientRect(), k = rr.width / this.root.offsetWidth || 1;
-    const hr = h.getBoundingClientRect(), pad = 24;
-    const ox = (hr.left - rr.left) / k - pad, oy = (hr.top - rr.top) / k - pad;
-    const w = Math.ceil(hr.width / k + pad * 2), hh = Math.ceil(hr.height / k + pad * 2);
-    if (w < 2 || hh < 2) return null;
-    const c = document.createElement('canvas'); c.width = w; c.height = hh;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    const cs = getComputedStyle(h), fs = parseFloat(cs.fontSize);
-    g.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
-    if ('letterSpacing' in g) g.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
-    g.fillStyle = '#000';
-    const asc = g.measureText('Mg').fontBoundingBoxAscent;
-    const tw = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), rg = document.createRange();
-    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-      for (const m of n.nodeValue.matchAll(/\S+/g)) {
-        rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
-        const r = rg.getBoundingClientRect();
-        g.fillText(m[0], (r.left - rr.left) / k - ox, (r.top - rr.top) / k - oy + asc);
-      }
-    }
-    const d = g.getImageData(0, 0, w, hh).data;
-    return { ox, oy, w, h: hh, fs, at: (x, y) => (x < 0 || y < 0 || x >= w || y >= hh ? 0 : d[((y | 0) * w + (x | 0)) * 4 + 3]) };
   }
 
   kick = () => {
@@ -171,9 +149,51 @@ class Dots extends Core {
       const off = face ? (R() * 2 - 1) * wide : (R() < 0.5 ? -wide : wide), z = face ? (R() < 0.5 ? -deep : deep) : (R() * 2 - 1) * deep;
       p.CX = a[0] + dx * k - dy / l * off; p.CY = a[1] + dy * k + dx / l * off; p.CZ = z;
     };
-    this.b = Array.from({ length: 18 }, (_, i) => ({ g: i % 3, c: cols[i % 6], c2: kc[kinds[i]] || cols[i % 6], k: kinds[i], ph: i * 2.1, p: [] }));
+    /* The microchip on the home page. Lengths: the package is 1.56 wide, y grows downwards. */
+    const TOP = 0.2, LOW = 0.36, side = (n, out, u) => (n === 0 ? [out, u] : n === 1 ? [-u, out] : n === 2 ? [-out, -u] : [u, -out]);
+    const box = (h, a, b) => { /* a point on the edges of a square slab */
+      const n = (R() * 4) | 0;
+      if (R() < 0.12) { const c = side(n, h, h); return [c[0], a + (b - a) * R(), c[1]]; }
+      const e = side(n, h, (R() * 2 - 1) * h); return [e[0], R() < 0.62 ? a : b, e[1]];
+    };
+    /* One wire: from the core, 45 degrees across the package, down the pin. s runs from 0 to 1. */
+    const wire = (n, u, s) => {
+      const near = u * 0.42, bend = 0.4 + Math.abs(u) * 0.58, d = 0.34 + s * 0.78;
+      let out = d, w = d < 0.4 ? near : d < bend ? near + (u - near) * (d - 0.4) / (bend - 0.4) : u, y = TOP - 0.005;
+      if (d > 0.78) { y = 0.27; if (d > 0.88) { y = Math.min(0.42, 0.27 + (d - 0.88) * 1.5); out = d < 0.98 ? 0.88 : 0.88 + (d - 0.98); } }
+      const q = side(n, out, w); return [q[0], y, q[1]];
+    };
+    this.wire = wire;
+    const pin = () => (((R() * 9) | 0) - 4) * 0.165;
+    const chip = (k, p) => {
+      let q;
+      if (k === 'P') {
+        const v = R();
+        if (v < 0.62) q = box(0.78, TOP, LOW);
+        else if (v < 0.7) { const a = R() * TAU; q = [-0.68 + Math.cos(a) * 0.045, TOP, -0.68 + Math.sin(a) * 0.045]; }
+        else if (v < 0.85) { const e = side((R() * 4) | 0, 0.78, (R() * 2 - 1) * 0.78); q = [e[0], TOP + (LOW - TOP) * R(), e[1]]; }
+        else q = [(R() * 2 - 1) * 0.76, TOP, (R() * 2 - 1) * 0.76];
+      } else if (k === 'L') {
+        const n = (R() * 4) | 0, w = R() < 0.8 ? (R() < 0.5 ? -0.028 : 0.028) : (R() - 0.5) * 0.056, s = 0.565 + R() * 0.435; q = wire(n, pin(), s);
+        q[n % 2 ? 0 : 2] += w;
+      } else if (k === 'T') q = wire((R() * 4) | 0, pin(), R() * 0.565);
+      else if (k === 'D') {
+        if (R() < 0.45) q = box(0.33, 0.11, TOP);
+        else { const l = (((R() * 7) | 0) - 3) * 0.095, m = (R() * 2 - 1) * 0.285; q = R() < 0.5 ? [l, 0.11, m] : [m, 0.11, l]; }
+      } else if (k === 'Q') {
+        /* The cube stands on one corner. */
+        const h = R() < 0.72 ? 0.26 : 0.125, m = (R() * 2 - 1) * h, a = R() < 0.5 ? -h : h, b = R() < 0.5 ? -h : h, e = (R() * 3) | 0;
+        const c = e === 0 ? [m, a, b] : e === 1 ? [a, m, b] : [a, b, m];
+        const x = (c[0] - c[2]) / Math.SQRT2, z = (c[0] + c[2] - 2 * c[1]) / Math.sqrt(6), y = (c[0] + c[1] + c[2]) / Math.sqrt(3);
+        p.spin = h > 0.2 ? -2.1 : 3.4; q = [x, y - 0.55, z];
+      } else if (k === 'S') { p.side = (R() * 4) | 0; p.u = pin(); const o = this.rnd(p.side * 31 + p.u * 90); p.dir = o < 0.5 ? 1 : -1; p.head = o * 7 % 1; p.tail = Math.pow(R(), 1.6) * 0.2; q = [0, 0, 0]; }
+      else { p.rise = R(); p.arm = ((R() * 3) | 0) / 3 * TAU; q = [0, 0, 0]; }
+      p.HX = q[0]; p.HY = q[1]; p.HZ = q[2];
+    };
+    const parts = 'PPPDTLQSPLDTQSPLTU', tint = { P: '#c3c9e6', L: '#ffffff', T: '#8f98c8', D: '#67e8f9', Q: '#ffffff', S: '#a5f3fc', U: '#a5f3fc' };
+    this.b = Array.from({ length: 18 }, (_, i) => ({ part: parts[i], ch: tint[parts[i]], g: i % 3, c: cols[i % 6], c2: kc[kinds[i]] || cols[i % 6], k: kinds[i], ph: i * 2.1, p: [] }));
     for (let i = 0; i < n; i++) {
-      const b = this.b[i % 18], p = { nx: R() * this.W, ny: R() * 260, vx: 0, vy: 0, r: 0.9 + Math.pow(R(), 3) * 1.6, d: R() * 0.4, sx: (R() - 0.5) * 200, sy: (R() - 0.3) * 160 };
+      const b = this.b[i % 18], p = { x: R() * this.W, y: R() * 260, vx: 0, vy: 0, r: 0.9 + Math.pow(R(), 3) * 1.6, d: R() * 0.4, sx: (R() - 0.5) * 200, sy: (R() - 0.3) * 160 };
       if (b.k === 's') { const q = skin(0.42 + (R() - 0.5) * 0.02); p.X = q[0]; p.Y = q[1]; p.Z = q[2]; tilt(p); }
       else if (b.k === 'd') { const s = R() * TAU, j = () => (R() - 0.5) * 0.03; p.X = 0.6 * Math.cos(s) + 0.1 * Math.cos(s * 9) + j(); p.Y = 0.13 * Math.sin(s * 5) + 0.07 * Math.sin(s * 11) + j(); p.Z = 0.15 * Math.sin(s) + 0.09 * Math.cos(s * 7) + j(); tilt(p); }
       else if (b.k === 'h') { const h = hairs[(R() * 110) | 0], l = R() * 0.17 / 0.42; p.X = h[0] + h[3] * l * 0.42; p.Y = h[1] * (1 + l); p.Z = h[2] * (1 + l); tilt(p); }
@@ -181,31 +201,16 @@ class Dots extends Core {
       else { const g = [0.3, 0.55, 0.8, 1.05, 1.05, 1.12, -1][(R() * 7) | 0], q = g < 0 ? Math.sqrt(R()) * 1.05 : g, a = R() * TAU; p.X = Math.cos(a) * q; p.Z = Math.sin(a) * q; p.Y = 0.68 - (q > 1.1 ? 0.07 : 0) + (R() - 0.5) * 0.012; }
       glyph(b.g, p);
       tag(b.g, p);
-      p.x = p.fx = p.nx; p.y = p.fy = p.ny;
+      chip(b.part, p);
+      p.fx = p.x; p.fy = p.y;
       b.p.push(p);
     }
     this.dust = Array.from({ length: 150 }, () => ({ x: R(), y: R(), r: 0.6 + R() * 1.6, a: 0.08 + R() * 0.3, v: 0.002 + R() * 0.005 }));
   }
 
-  build(m) {
-    const all = [];
-    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.at(x, y) > 128) all.push(x, y);
-    const n = all.length / 2, want = Math.min(15000, Math.round(n * 0.42)), first = !this.b;
-    const have = this.b ? this.b.reduce((a, b) => a + b.p.length, 0) : 0;
-    const calm = this.page === 'home' && this.q === 1;
-    if (calm && Math.abs(have - want) > want * 0.15) this.seed(want);
-    for (const b of this.b || []) for (const p of b.p) {
-      const j = (Math.random() * n) | 0, s = first ? 46 : 0;
-      p.nx = m.ox + all[j * 2] + Math.random(); p.ny = m.oy + all[j * 2 + 1] + Math.random();
-      if (calm) { p.x = p.nx + (Math.random() - 0.5) * s; p.y = p.ny + (Math.random() - 0.5) * s; p.vx = p.vy = 0; }
-    }
-    if (first && calm && !this.mq.matches) this.openWithStatic();
-    this.makeNet();
-  }
-
-  /* First visit: the dots flicker all over the screen like static, then gather into the name. */
+  /* First visit: the dots flicker all over the screen like static, then gather into the chip. */
   openWithStatic() {
-    this.opening = 2.3; /* seconds the dots take to gather */
+    this.opening = 1.9; /* seconds the dots take to gather */
     this.q = -0.25; /* below zero is the pause before they move */
     for (const b of this.b) for (const p of b.p) {
       p.x = p.fx = Math.random() * this.W; p.y = p.fy = Math.random() * this.tall;
@@ -296,13 +301,30 @@ class Dots extends Core {
     for (let g = 0; g < 3; g++) this.glow[g] += ((g === sel ? 1 : 0.4) - this.glow[g]) * (still ? 1 : Math.min(1, dt * 7));
     const turn = still ? 0.35 : Math.sin(t * 0.55) * 0.7, cv = Math.cos(turn), sv = Math.sin(turn);
     const small = W < 700 ? 0.72 : 0.92;
+    const N = this.hs, ha = still ? 0.5 : t * 0.36, ch = Math.cos(ha), sh = Math.sin(ha), hc = Math.cos(0.55), hn = Math.sin(0.55), hr = W < 700 ? 0.72 : 0.88;
     for (const b of this.b) {
-      c.fillStyle = look === 'exp' ? b.c2 : look === 'proj' && b.g === sel ? '#a5f3fc' : look === 'me' && b.g === 1 ? '#67e8f9' : b.c;
+      c.fillStyle = look === 'home' ? b.ch : look === 'exp' ? b.c2 : look === 'proj' && b.g === sel ? '#a5f3fc' : look === 'me' && b.g === 1 ? '#67e8f9' : b.c;
       c.globalAlpha = (0.78 + 0.22 * Math.sin(t * 2.2 + b.ph)) * (page === 'exp' ? 1 - 0.2 * q : page === 'proj' ? 1 - (1 - this.glow[b.g]) * q : 1);
       const G = page === 'proj' && this.ps ? this.ps[b.g] : null, w = still ? 0.25 : Math.sin(t * 0.7 + b.g * 1.3) * 0.42, cw = Math.cos(w), sw = Math.sin(w);
       for (const p of b.p) {
-        let hx = p.nx, hy = p.ny, r = p.r;
-        if (page === 'exp') {
+        let hx = p.fx, hy = p.fy, r = p.r;
+        if (page === 'home') {
+          if (N) {
+            let X = p.HX, Y = p.HY, Z = p.HZ, big = hr;
+            if (b.part === 'S') { /* signals running along the wires */
+              const s = (((p.head + p.dir * t * 0.22) % 1) + 1) % 1 * 1.2 - p.dir * p.tail - (p.dir > 0 ? 0 : 0.2), m = this.wire(p.side, p.u, Math.min(1, Math.max(0, s)));
+              X = m[0]; Y = m[1] - 0.008; Z = m[2]; big *= s < 0 || s > 1 ? 0 : 1.5 - p.tail * 4;
+            } else if (b.part === 'U') { /* the stream from the core up to the cube */
+              const s = (p.rise + t * 0.16) % 1, g = p.arm + s * 5 + t * 0.8, rad = 0.2 * (1 - s) * (1 - s) + 0.012;
+              X = Math.cos(g) * rad; Z = Math.sin(g) * rad; Y = 0.1 - s * 0.34;
+            } else if (b.part === 'Q') {
+              const g = ha * p.spin, u = X * Math.cos(g) + Z * Math.sin(g); Z = Z * Math.cos(g) - X * Math.sin(g); X = u; Y += bob * 1.4;
+            }
+            const u = X * ch + Z * sh, z = Z * ch - X * sh, v = Y * hc - z * hn, dp = z * hc + Y * hn, f = 1 / (1 + dp * 0.18);
+            hx = N.x + u * N.s * f; hy = N.y + (v - 0.1) * N.s * f;
+            r *= big * Math.max(0.55, Math.min(1.3, 0.95 - dp * 0.42));
+          }
+        } else if (page === 'exp') {
           if (S) {
             let X = p.X, Y = p.Y, Z = p.Z;
             if (b.k === 'f') {
@@ -313,14 +335,14 @@ class Dots extends Core {
             const u = X * ca + Z * sa, z = Z * ca - X * sa, v = Y * cp - z * sp, dp = z * cp + Y * sp, f = 1 / (1 + dp * 0.16);
             hx = S.x + u * S.s * f; hy = S.y + v * S.s * f;
             r *= Math.max(0.55, Math.min(1.25, 0.9 - dp * 0.4));
-          } else { hx = p.fx; hy = p.fy; }
+          }
         } else if (page === 'me') {
           const M = this.ms;
           if (M) {
             const u = p.CX * cv + p.CZ * sv, z = p.CZ * cv - p.CX * sv, v = p.CY * 0.985 - z * 0.17, f = 1 / (1 + z * 0.2);
             hx = M.x + u * M.s * f; hy = M.y + (v + bob * 1.3) * M.s * f;
             r *= Math.max(0.6, Math.min(1.2, 0.95 - z * 0.5));
-          } else { hx = p.fx; hy = p.fy; }
+          }
         } else if (page === 'proj') {
           if (G) {
             let X = p.GX, Y = p.GY;
@@ -328,7 +350,7 @@ class Dots extends Core {
             const u = X * cw + p.GZ * sw, z = p.GZ * cw - X * sw, f = 1 / (1 + z * 0.2);
             hx = G.x + u * G.s * f; hy = G.y + (Y - z * 0.12) * G.s * f;
             r *= small * (p.car ? 1.35 : 1);
-          } else { hx = p.fx; hy = p.fy; }
+          }
         }
         if (q < 1) {
           let e = Math.min(1, Math.max(0, (q - p.d) / 0.6)); e = e * e * (3 - 2 * e);
@@ -340,15 +362,14 @@ class Dots extends Core {
         else {
           const dx = p.x - mx, dy = p.y - my, l2 = dx * dx + dy * dy, R2 = page === 'proj' ? 1600 : 7000;
           if (l2 < R2 && l2 > 0.01) { const l = Math.sqrt(l2), f = (1 - l / Math.sqrt(R2)) * 2.6; p.vx += dx / l * f; p.vy += dy / l * f; }
-          const st = page === 'home' && q === 1 ? 0.045 : 0.09;
-          p.vx = (p.vx + (hx - p.x) * st) * 0.84; p.vy = (p.vy + (hy - p.y) * st) * 0.84;
-          if (p.car && page === 'proj' && q === 1 && Math.abs(hx - p.x) > 60) { p.x = hx; p.y = hy; p.vx = p.vy = 0; }
+          p.vx = (p.vx + (hx - p.x) * 0.09) * 0.84; p.vy = (p.vy + (hy - p.y) * 0.09) * 0.84;
+          if (q === 1 && ((p.car && page === 'proj' && Math.abs(hx - p.x) > 60) || (page === 'home' && r === 0))) { p.x = hx; p.y = hy; p.vx = p.vy = 0; }
           p.x += p.vx; p.y += p.vy;
         }
         c.fillRect(p.x, p.y, r, r);
       }
     }
-    this.snap = this.snap && page !== 'home' && !(page === 'exp' ? S : page === 'me' ? this.ms : this.ps);
+    this.snap = this.snap && !(page === 'home' ? N : page === 'exp' ? S : page === 'me' ? this.ms : this.ps);
     c.globalAlpha = 1;
   }
 }

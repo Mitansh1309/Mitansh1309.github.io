@@ -20,7 +20,7 @@ Then go to http://localhost:8000.
 | `style.css` | Styles |
 | `js/render.js` | A small page updater, and the scroll reveal |
 | `js/core.js` | Page changes, typed intro and the parser race |
-| `js/dots.js` | The dots: the name, the microbe, the project shapes and the neural network |
+| `js/dots.js` | The dots: the microchip, the microbe, the project shapes and the neural network |
 | `js/files.js` | The file browser, which reads the project repos from GitHub |
 | `js/demos.js` | The three project demos |
 | `js/cursor.js` | The dot cursor |
