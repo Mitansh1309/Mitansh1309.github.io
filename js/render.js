@@ -6,13 +6,14 @@
    data-reveal           rises into view when scrolled to */
 const HOLE = /\{\{\s*([\w.]+)\s*\}\}/g;
 
+/* The 40px is fixed, not a share of the screen, so the last item on a page can reach it on tall screens too. */
 const reveal = new IntersectionObserver((entries) => {
   for (const { isIntersecting, target } of entries) {
     if (!isIntersecting) continue;
     target.classList.add('seen');
     reveal.unobserve(target);
   }
-}, { rootMargin: '0px 0px -12% 0px' });
+}, { rootMargin: '0px 0px -40px 0px' });
 
 function lookUp(scope, path) {
   return path.split('.').reduce((value, key) => (value == null ? undefined : value[key]), scope);
