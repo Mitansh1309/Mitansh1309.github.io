@@ -23,6 +23,7 @@ Then go to http://localhost:8000.
 | `js/dots.js` | The dots: the name, the microbe, the project shapes and the neural network |
 | `js/files.js` | The file browser, which reads the project repos from GitHub |
 | `js/demos.js` | The three project demos |
+| `js/cursor.js` | The dot cursor |
 | `js/app.js` | Values the page can show, and the start of the site |
 | `data/` | Demo data and a saved list of project files |
 | `icons/` | Skill icons |
