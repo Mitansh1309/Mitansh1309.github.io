@@ -70,7 +70,7 @@ class Dots extends Core {
     if (home) {
       /* The block is centred, so the chip moves when the text under it wraps differently. */
       const block = this.hstage.parentElement;
-      if (this.block !== block) { this.block = block; this.ro.observe(block); }
+      if (this.watched !== block) { this.watched = block; this.ro.observe(block); }
       const rr = this.root.getBoundingClientRect(), r = this.hstage.getBoundingClientRect(), w = this.hstage.offsetWidth, h = this.hstage.offsetHeight;
       this.hs = { x: r.left - rr.left + w / 2, y: r.top - rr.top + h / 2, s: Math.min(w / 2.6, h / 2) };
       this.makeNet();

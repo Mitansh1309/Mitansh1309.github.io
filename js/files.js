@@ -1,4 +1,4 @@
-/* The file browser on the Projects page. Files come straight from GitHub. */
+/* The file browser on the Projects page. Files come from GitHub, or from the jsDelivr copy of GitHub when GitHub does not answer. */
 class Files extends Dots {
   repos = [
     { name: 'Mitansh1309/yvi-mcp', repo: 'https://github.com/Mitansh1309/yvi-mcp' },
@@ -8,12 +8,45 @@ class Files extends Dots {
 
   db = [null, null, null];
 
+  /* Where files come from, in the order they are tried. The last one that worked goes first next time. */
+  sources = [
+    (name, path) => 'https://raw.githubusercontent.com/' + name + '/main/' + path,
+    (name, path) => 'https://cdn.jsdelivr.net/gh/' + name + '@main/' + path
+  ];
+
+  good = 0;
+
+  /* Downloads one file, or only its first `most` bytes. Gives up on a source that is silent for 6 seconds and tries the next. */
+  async grab(name, path, most = Infinity) {
+    let problem;
+    for (let n = 0; n < this.sources.length * 2; n++) {
+      const pick = (this.good + n) % this.sources.length, stop = new AbortController();
+      let timer = setTimeout(() => stop.abort(), 6000);
+      try {
+        const answer = await fetch(this.sources[pick](name, path), { signal: stop.signal });
+        if (!answer.ok) throw new Error(answer.status);
+        const body = answer.body.getReader(), parts = [];
+        let size = 0, cut = false;
+        for (;;) {
+          const { done, value } = await body.read();
+          if (done) break;
+          clearTimeout(timer); timer = setTimeout(() => stop.abort(), 6000);
+          parts.push(value); size += value.length;
+          if (size > most) { cut = true; body.cancel().catch(() => {}); break; }
+        }
+        this.good = pick;
+        return { blob: new Blob(parts), cut };
+      } catch (e) { problem = e; } finally { clearTimeout(timer); }
+    }
+    throw problem;
+  }
+
   /* The newest file list comes from GitHub, once per visit. If GitHub says no, the saved list in data/file-lists.js is used. */
   async fileList(i) {
     const name = this.repos[i].name, key = 'files:' + name;
     try { const saved = sessionStorage.getItem(key); if (saved) return JSON.parse(saved); } catch { /* storage can be switched off */ }
     try {
-      const answer = await fetch('https://api.github.com/repos/' + name + '/git/trees/main?recursive=1');
+      const answer = await fetch('https://api.github.com/repos/' + name + '/git/trees/main?recursive=1', { signal: AbortSignal.timeout(5000) });
       if (!answer.ok) throw new Error(answer.status);
       const list = (await answer.json()).tree.filter((f) => f.type === 'blob').map((f) => [f.path, f.size]);
       try { sessionStorage.setItem(key, JSON.stringify(list)); } catch { /* storage can be switched off */ }
@@ -24,7 +57,8 @@ class Files extends Dots {
   kindOf(path) {
     const ext = path.split('.').pop().toLowerCase();
     if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) return 'i';
-    if (['pdf', 'docx', 'joblib', 'parquet', 'zip', 'pkl', 'xlsx', 'class', 'jar'].includes(ext)) return 'x';
+    if (['joblib', 'parquet', 'zip', 'pkl', 'xlsx', 'class', 'jar'].includes(ext)) return 'x';
+    if (ext === 'docx') return 'w';
     return ext === 'md' ? 'm' : ext === 'ipynb' ? 'n' : 't';
   }
 
@@ -55,25 +89,32 @@ class Files extends Dots {
     const d = this.db[i], f = d.files.find((x) => x[0] === path);
     if (!f) { this.bump(); return; }
     const parts = path.split('/'), size = f[1] < 1024 ? f[1] + ' B' : f[1] < 1048576 ? (f[1] / 1024).toFixed(1) + ' KB' : (f[1] / 1048576).toFixed(1) + ' MB';
-    const safe = parts.map(encodeURIComponent).join('/'), raw = 'https://raw.githubusercontent.com/' + this.repos[i].name + '/main/' + safe, kind = this.kindOf(path);
+    const safe = parts.map(encodeURIComponent).join('/'), name = this.repos[i].name, kind = this.kindOf(path);
     for (let k = 1; k < parts.length; k++) d.open.add(parts.slice(0, k).join('/'));
     const v = d.view = { path, name: parts[parts.length - 1], sub: (parts.length > 1 ? parts.slice(0, -1).join(' / ') + ', ' : '') + size, kind: '', note: 'Loading file', nums: '', toks: [], blocks: [], img: '', href: this.repos[i].repo + '/blob/main/' + safe };
     if (this.reader) this.reader.scrollTop = this.reader.scrollLeft = 0;
     if (path.toLowerCase().endsWith('.pdf')) { window.open(v.href, '_blank', 'noopener'); v.note = 'This PDF opens on GitHub in a new tab. If nothing opened, use the link above.'; this.bump(); return; }
-    if (kind === 'x' || f[1] > (kind === 'n' ? 6e6 : 3e6)) { v.note = 'This file can\'t be shown here. You can get it on GitHub.'; this.bump(); return; }
-    if (kind === 'i') { v.kind = 'i'; v.img = raw; v.note = ''; this.bump(); return; }
+    if (kind === 'x') {
+      const what = { joblib: 'This is a trained model', parquet: 'This is a table of data' }[path.split('.').pop().toLowerCase()] || 'This file is';
+      v.note = what + ' saved in a format made for programs, so there is no text to read. You can download it on GitHub.'; this.bump(); return;
+    }
     this.bump();
     try {
-      const answer = await fetch(raw);
-      if (!answer.ok) throw new Error(answer.status);
-      let text = (await answer.text()).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+      const { blob, cut } = await this.grab(name, safe, kind === 't' ? 640000 : Infinity);
+      if (kind === 'i') {
+        if (d.view !== v) return;
+        URL.revokeObjectURL(this.shownImg); this.shownImg = URL.createObjectURL(path.toLowerCase().endsWith('.svg') ? new Blob([blob], { type: 'image/svg+xml' }) : blob);
+        v.kind = 'i'; v.img = this.shownImg; v.note = ''; this.bump(); return;
+      }
+      if (kind === 'w') { v.blocks = await this.word(blob); v.kind = 'm'; v.note = ''; this.bump(); return; }
+      let text = (await blob.text()).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
       v.note = '';
       if (!text) v.note = 'This file is empty.';
       else if (kind === 'm') { v.kind = 'm'; v.blocks = this.markdown(text); }
       else if (kind === 'n') { v.kind = 'm'; v.blocks = this.notebook(text); }
       else {
         let lines = text.split('\n');
-        if (lines.length > 1500 || text.length > 160000) { text = text.slice(0, 160000); lines = text.split('\n').slice(0, 1500); text = lines.join('\n'); v.note = 'Long file. This is the first part; the rest is on GitHub.'; }
+        if (cut || lines.length > 1500 || text.length > 160000) { text = text.slice(0, 160000); lines = text.split('\n').slice(0, 1500); text = lines.join('\n'); v.note = 'Long file. This is the first part; the rest is on GitHub.'; }
         v.kind = 't'; v.nums = lines.map((_, k) => k + 1).join('\n'); v.toks = this.paint(text, path.split('.').pop().toLowerCase());
       }
     } catch { v.kind = ''; v.note = 'This file could not be loaded. You can still open it on GitHub.'; }
@@ -116,6 +157,39 @@ class Files extends Dots {
         else if (plain.trim()) out.push(this.block({ isC: true, text: plain.slice(0, 3000) }));
       }
     }
+    return out;
+  }
+
+  /* Word documents are zip files. This unpacks the text and shows its headings, paragraphs and tables. */
+  async word(blob) {
+    const all = new Uint8Array(await blob.arrayBuffer()), dv = new DataView(all.buffer);
+    let end = all.length - 22; while (end > 0 && dv.getUint32(end, true) !== 0x06054b50) end--;
+    let at = dv.getUint32(end + 16, true), xml = '';
+    for (let n = dv.getUint16(end + 10, true); n > 0; n--) {
+      const size = dv.getUint32(at + 20, true), nl = dv.getUint16(at + 28, true), head = dv.getUint32(at + 42, true);
+      if (new TextDecoder().decode(all.subarray(at + 46, at + 46 + nl)) === 'word/document.xml') {
+        const from = head + 30 + dv.getUint16(head + 26, true) + dv.getUint16(head + 28, true), part = new Blob([all.subarray(from, from + size)]);
+        xml = await (dv.getUint16(at + 10, true) ? new Response(part.stream().pipeThrough(new DecompressionStream('deflate-raw'))) : part).text();
+      }
+      at += 46 + nl + dv.getUint16(at + 30, true) + dv.getUint16(at + 32, true);
+    }
+    const doc = new DOMParser().parseFromString(xml, 'text/xml'), B = this.block, out = [];
+    const say = (el) => [...el.getElementsByTagName('*')].map((x) => (x.nodeName === 'w:t' ? x.textContent : x.nodeName === 'w:tab' || x.nodeName === 'w:br' ? ' ' : '')).join('').trim();
+    const walk = (box) => {
+      for (const el of box.children) {
+        if (el.nodeName === 'w:tbl') {
+          const rows = [...el.children].filter((x) => x.nodeName === 'w:tr').map((r, k) => ({ cells: [...r.children].filter((x) => x.nodeName === 'w:tc').map((c) => ({ v: say(c) })), w: k ? 400 : 600, c: k ? '#cfd4e4' : '#f4f5fb' }));
+          out.push(B({ isT: true, rows }));
+        } else if (el.nodeName === 'w:p') {
+          const text = say(el), style = el.getElementsByTagName('w:pStyle')[0], m = style && /^(Title|Heading(\d))/i.exec(style.getAttribute('w:val'));
+          if (!text) continue;
+          if (m) out.push(B({ isH: true, text, size: ['30px', '24px', '20px'][(m[2] || 1) - 1] || '18px' }));
+          else if (el.getElementsByTagName('w:numPr').length) out.push(B({ isL: true, text, mark: '\u2022' }));
+          else out.push(B({ isP: true, text }));
+        } else if (el.nodeName === 'w:sdt' || el.nodeName === 'w:sdtContent') walk(el);
+      }
+    };
+    walk(doc.getElementsByTagName('w:body')[0]);
     return out;
   }
 
